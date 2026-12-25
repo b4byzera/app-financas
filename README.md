@@ -5,7 +5,7 @@ App de finanças pessoais. Cada pessoa entra com e-mail e senha e vê apenas os 
 - **Site:** React e Vite, publicado no GitHub Pages a cada envio para `main`.
 - **Banco e login:** Supabase. As tabelas estão em `supabase/migrations`.
 - **Visual:** cores e medidas em `src/estilo.css`; tons dos cards em `src/cores.ts`; ícones em `src/desenhos.ts` (licenças em `LICENCAS.md`).
-- **Ping:** `.github/workflows/ping.yml` consulta o banco quatro vezes por dia para o projeto gratuito não pausar.
+- **Ping e backup:** ficam em um repositório privado separado, que consulta e copia o banco sem deixar o projeto gratuito pausar.
 
 ## Rodar no computador
 
