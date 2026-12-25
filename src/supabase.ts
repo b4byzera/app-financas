@@ -1,11 +1,9 @@
 import { createClient } from '@supabase/supabase-js'
 import { fetchDemo } from './demo'
+import { CHAVE_PADRAO, URL_PADRAO } from './projeto'
 
-// Endereço e chave PUBLICÁVEL do projeto. Os dois podem ficar no código:
-// quem protege os dados são o login e as regras de acesso do banco.
-// A chave secreta (sb_secret_... ou service_role) nunca entra neste repositório.
-const URL_PROJETO = import.meta.env.VITE_SUPABASE_URL ?? 'https://yiaeikzioovqetpsnigx.supabase.co'
-const CHAVE_PUBLICAVEL = import.meta.env.VITE_SUPABASE_KEY ?? 'sb_publishable_NMWOpa2uqtWHq3_WkTgifA_bkVRSvyZ'
+const URL_PROJETO = import.meta.env.VITE_SUPABASE_URL ?? URL_PADRAO
+const CHAVE_PUBLICAVEL = import.meta.env.VITE_SUPABASE_KEY ?? CHAVE_PADRAO
 
 /** Versão de demonstração: dados inventados na memória do navegador, sem falar com o banco. */
 export const DEMO = import.meta.env.VITE_DEMO === '1'
