@@ -21,3 +21,7 @@ informe e-mail e senha e marque **Auto Confirm User**.
 ## Segurança
 
 O código é público. Só a chave publicável do Supabase fica aqui; a chave secreta nunca deve entrar no repositório.
+
+## Prévia com dados inventados
+
+`node previa.mjs` gera `previa/index.html`, uma versão do app em um único arquivo. Ela não fala com o Supabase e não pede login.

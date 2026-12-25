@@ -1,0 +1,31 @@
+// Datas como texto AAAA-MM-DD e meses como AAAA-MM, no fuso de quem usa o app.
+const dois = (n: number) => String(n).padStart(2, '0')
+const texto = (d: Date) => `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`
+const lerData = (iso: string) => {
+  const [ano, mes, dia] = iso.split('-').map(Number)
+  return new Date(ano, mes - 1, dia ?? 1)
+}
+
+export const hoje = () => texto(new Date())
+export const mesDe = (data: string) => data.slice(0, 7)
+
+export function somarDias(data: string, dias: number) {
+  const d = lerData(data)
+  d.setDate(d.getDate() + dias)
+  return texto(d)
+}
+
+export function somarMeses(mes: string, meses: number) {
+  const d = lerData(mes)
+  d.setMonth(d.getMonth() + meses)
+  return mesDe(texto(d))
+}
+
+const formatoMes = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' })
+const formatoDia = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+const formatoCurto = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' })
+
+const maiuscula = (t: string) => t[0].toUpperCase() + t.slice(1)
+export const nomeDoMes = (mes: string) => maiuscula(formatoMes.format(lerData(mes)))
+export const nomeDoDia = (data: string) => maiuscula(formatoDia.format(lerData(data)))
+export const diaCurto = (data: string) => formatoCurto.format(lerData(data))

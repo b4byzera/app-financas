@@ -1,0 +1,43 @@
+import { expect, it } from 'vitest'
+import { nomeDoMes, somarDias, somarMeses } from './datas'
+import { agruparPorDia, filtrar, gastosPorCategoria, resumir, SEM_CATEGORIA, type Item, type Lancamento } from './lancamentos'
+
+const l = (dados: Partial<Lancamento>): Lancamento => ({
+  especie: 'lancamento', id: 'x', tipo: 'despesa', descricao: 'Pão', valor: 10, data: '2026-12-05', pago: true,
+  categoria_id: null, conta_id: 'c1', observacao: null, criado_em: '', ...dados,
+})
+const itens: Item[] = [
+  l({ id: '1', tipo: 'receita', descricao: 'Salário', valor: 1000 }),
+  l({ id: '2', valor: 0.1, categoria_id: 'm' }),
+  l({ id: '3', valor: 0.2, categoria_id: 'm' }),
+  l({ id: '4', valor: 5, data: '2026-12-04' }),
+  l({ id: '5', valor: 500, pago: false }),
+  { especie: 'transferencia', id: '6', conta_origem_id: 'c1', conta_destino_id: 'c2', valor: 300, data: '2026-12-04', criado_em: '' },
+]
+const opcoes = {
+  contas: [{ id: 'c1', nome: 'Banco', arquivada: false }, { id: 'c2', nome: 'Poupança', arquivada: false }],
+  categorias: [{ id: 'm', nome: 'Mercado', arquivada: false, tipo: 'despesa' as const, cor: null }],
+}
+const ids = (f: object) => filtrar(itens, { busca: '', conta: '', categoria: '', ...f }, opcoes).map((i) => i.id).join('')
+
+it('soma só o que foi pago e ignora transferências', () =>
+  expect(resumir(itens)).toEqual({ entrou: 1000, saiu: 5.3, sobrou: 994.7 }))
+it('ordena os gastos por categoria', () =>
+  expect(gastosPorCategoria(itens)).toEqual([{ categoria_id: null, total: 5 }, { categoria_id: 'm', total: 0.3 }]))
+it('agrupa por dia na ordem recebida', () => expect(agruparPorDia(itens).map(([d, i]) => [d, i.length])).toEqual([['2026-12-05', 4], ['2026-12-04', 2]]))
+it('busca sem acento, inclusive pelo nome da conta e da categoria', () => {
+  expect(ids({ busca: 'salario' })).toBe('1')
+  expect(ids({ busca: 'POUPANCA' })).toBe('6')
+  expect(ids({ busca: 'mercado' })).toBe('23')
+})
+it('filtra por conta e categoria', () => {
+  expect(ids({ conta: 'c2' })).toBe('6')
+  expect(ids({ categoria: 'm' })).toBe('23')
+  expect(ids({ categoria: SEM_CATEGORIA })).toBe('145')
+})
+it('anda nos meses e dias, inclusive na virada do ano', () => {
+  expect(somarMeses('2026-12', 1)).toBe('2027-01')
+  expect(somarMeses('2026-01', -1)).toBe('2025-12')
+  expect(somarDias('2028-02-28', 1)).toBe('2028-02-29')
+  expect(nomeDoMes('2026-12')).toBe('Dezembro de 2026')
+})

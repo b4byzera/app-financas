@@ -1,22 +1,28 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { supabase } from './supabase'
+import { hoje, mesDe } from './datas'
+import { DEMO, supabase } from './supabase'
+import { Ajustes } from './telas/Ajustes'
+import { Inicio } from './telas/Inicio'
+import { Lancamentos } from './telas/Lancamentos'
 import { Entrar } from './telas/Entrar'
 import { Contas } from './telas/Contas'
 import { Categorias } from './telas/Categorias'
 import { Perfil } from './telas/Perfil'
 
-const telas = { contas: 'Contas', categorias: 'Categorias', perfil: 'Perfil' }
-type Tela = keyof typeof telas
+const menu = { inicio: 'Início', lancamentos: 'Lançamentos', contas: 'Contas', ajustes: 'Ajustes' }
+const telas = [...Object.keys(menu), 'categorias', 'perfil']
 
-const telaDoEndereco = (): Tela => {
-  const nome = location.hash.replace('#/', '')
-  return nome in telas ? (nome as Tela) : 'contas'
+const telaDoEndereco = () => {
+  const nome = location.hash.replace(/^#\/?/, '')
+  return telas.includes(nome) ? nome : 'inicio'
 }
 
 export function App() {
   const [sessao, setSessao] = useState<Session | null>()
-  const [tela, setTela] = useState<Tela>(telaDoEndereco)
+  const [tela, setTela] = useState(telaDoEndereco)
+  const [mes, setMes] = useState(() => mesDe(hoje()))
+  const noMenu = tela in menu ? tela : 'ajustes'
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_evento, nova) => setSessao(nova))
@@ -33,16 +39,20 @@ export function App() {
 
   return (
     <div className="app">
+      {DEMO && <p className="aviso">Prévia com dados inventados. O que você mudar some ao recarregar.</p>}
       <nav className="menu" aria-label="Telas">
         <span className="marca">Finanças</span>
-        {Object.entries(telas).map(([id, nome]) => (
-          <a key={id} href={`#/${id}`} aria-current={tela === id ? 'page' : undefined}>
+        {Object.entries(menu).map(([id, nome]) => (
+          <a key={id} href={`#${id}`} aria-current={noMenu === id ? 'page' : undefined}>
             {nome}
           </a>
         ))}
       </nav>
       {/* A chave recria a tela se outra pessoa entrar, sem sobras da anterior */}
       <main key={sessao.user.id}>
+        {tela === 'inicio' && <Inicio mes={mes} aoMudarMes={setMes} />}
+        {tela === 'lancamentos' && <Lancamentos mes={mes} aoMudarMes={setMes} />}
+        {tela === 'ajustes' && <Ajustes />}
         {tela === 'contas' && <Contas />}
         {tela === 'categorias' && <Categorias />}
         {tela === 'perfil' && <Perfil email={sessao.user.email ?? ''} />}

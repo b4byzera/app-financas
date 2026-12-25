@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { explicarErro, supabase } from '../supabase'
+import { DEMO, explicarErro, supabase } from '../supabase'
 
 export function Perfil({ email }: { email: string }) {
   const [erro, setErro] = useState('')
@@ -21,6 +21,8 @@ export function Perfil({ email }: { email: string }) {
     formulario.reset()
     setPronto(true)
   }
+
+  if (DEMO) return <><header className="topo"><h1>Perfil</h1></header><p>No app de verdade, aqui dá para trocar a senha e sair. A prévia não usa login.</p></>
 
   return (
     <>

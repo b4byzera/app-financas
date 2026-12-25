@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { fetchDemo } from './demo'
 
 // Endereço e chave PUBLICÁVEL do projeto. Os dois podem ficar no código:
 // quem protege os dados são o login e as regras de acesso do banco.
@@ -6,7 +7,14 @@ import { createClient } from '@supabase/supabase-js'
 const URL_PROJETO = import.meta.env.VITE_SUPABASE_URL ?? 'https://yiaeikzioovqetpsnigx.supabase.co'
 const CHAVE_PUBLICAVEL = import.meta.env.VITE_SUPABASE_KEY ?? 'sb_publishable_NMWOpa2uqtWHq3_WkTgifA_bkVRSvyZ'
 
-export const supabase = createClient(URL_PROJETO, CHAVE_PUBLICAVEL)
+/** Versão de demonstração: dados inventados na memória do navegador, sem falar com o banco. */
+export const DEMO = import.meta.env.VITE_DEMO === '1'
+
+export const supabase = DEMO
+  ? createClient('https://demo.invalid', 'demo', { global: { fetch: fetchDemo }, auth: { persistSession: false, autoRefreshToken: false } })
+  : createClient(URL_PROJETO, CHAVE_PUBLICAVEL)
+
+if (DEMO) void supabase.auth.signInWithPassword({ email: 'demo@exemplo.com', password: 'demo' })
 
 type ErroDoBanco = { code?: string; message?: string }
 
