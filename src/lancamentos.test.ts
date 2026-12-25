@@ -4,7 +4,7 @@ import { agruparPorDia, filtrar, gastosPorCategoria, resumir, SEM_CATEGORIA, typ
 
 const l = (dados: Partial<Lancamento>): Lancamento => ({
   especie: 'lancamento', id: 'x', tipo: 'despesa', descricao: 'Pão', valor: 10, data: '2026-12-05', pago: true,
-  categoria_id: null, conta_id: 'c1', observacao: null, criado_em: '', ...dados,
+  categoria_id: null, conta_id: 'c1', comercio: null, observacao: null, criado_em: '', ...dados,
 })
 const itens: Item[] = [
   l({ id: '1', tipo: 'receita', descricao: 'Salário', valor: 1000 }),
@@ -29,6 +29,12 @@ it('busca sem acento, inclusive pelo nome da conta e da categoria', () => {
   expect(ids({ busca: 'salario' })).toBe('1')
   expect(ids({ busca: 'POUPANCA' })).toBe('6')
   expect(ids({ busca: 'mercado' })).toBe('23')
+})
+it('busca pelo nome do comércio sem acento', () => {
+  const comComercio = [l({ id: '7', comercio: 'Padaria do Zé' })]
+  const achou = (busca: string) => filtrar(comComercio, { busca, conta: '', categoria: '' }, opcoes).map((i) => i.id)
+  expect(achou('padaria do ze')).toEqual(['7'])
+  expect(achou('acougue')).toEqual([])
 })
 it('filtra por conta e categoria', () => {
   expect(ids({ conta: 'c2' })).toBe('6')

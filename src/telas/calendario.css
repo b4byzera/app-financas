@@ -1,0 +1,30 @@
+.calendario { margin-bottom: 2.5rem; }
+.semanas { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; text-align: center; }
+.semanas > * { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; min-width: 0; min-height: 56px; padding: 4px 0; border: 3px solid transparent; border-radius: 6px; color: var(--apagado); font-weight: 400; line-height: 1.4; }
+.semanas > [aria-hidden] { display: block; min-height: 0; padding: 0; border: 0; font-size: 0.875rem; }
+
+/* Dia com vencimento: a célula inteira leva a cor, uma faixa por item. O número fica num selo branco, legível sobre qualquer cor. */
+.semanas > button { position: relative; isolation: isolate; padding-bottom: 10px; background: var(--folha); color: var(--tinta); font-weight: 700; }
+.faixas-do-dia { position: absolute; inset: -3px; z-index: -1; display: flex; gap: 2px; overflow: hidden; border-radius: 6px; }
+.faixas-do-dia i { flex: 1; }
+.numero { min-width: 1.75rem; border-radius: 1rem; font-variant-numeric: tabular-nums; }
+button > .numero { background: var(--folha); }
+.rotulo, .avisos b { padding: 0 3px; border-radius: 3px; font-size: 0.75rem; font-weight: 700; line-height: 1.35; }
+.avisos { display: flex; gap: 2px; margin-top: auto; }
+.avisos b { min-width: 1rem; background: var(--folha); color: var(--tinta); }
+.avisos .alerta { background: var(--erro); color: #fff; outline: 1.5px solid #fff; }
+
+/* Hoje: contorno escuro, número invertido e a palavra "hoje" */
+.semanas > .hoje { border-color: var(--tinta); color: var(--tinta); font-weight: 700; }
+.semanas > .hoje > .numero { background: var(--tinta); color: #fff; outline: 1.5px solid #fff; }
+.hoje > .rotulo { background: var(--folha); color: var(--tinta); }
+.hoje > .faixas-do-dia { inset: 0; border: 1.5px solid #fff; border-radius: 3px; }
+
+/* Escolhido: anel afastado da célula e um traço embaixo do número */
+.semanas > [aria-pressed=true] { outline: 3px solid var(--tinta); outline-offset: 1px; }
+.semanas > [aria-pressed=true] > .numero { text-decoration: underline 3px; text-underline-offset: 3px; }
+.semanas > button:focus-visible { outline: 3px solid #d99a1c; outline-offset: 2px; }
+.semanas > [aria-pressed=true]:focus-visible { box-shadow: 0 0 0 7px var(--tinta); }
+
+@media (max-width: 23rem) { .semanas { gap: 4px; } .avisos { gap: 1px; } .avisos b { min-width: 0.875rem; padding: 0 2px; } }
+@media (forced-colors: active) { .semanas > button { border-color: ButtonText; } }

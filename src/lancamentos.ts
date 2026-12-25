@@ -5,7 +5,8 @@ import { supabase } from './supabase'
 export type TipoLancamento = 'despesa' | 'receita'
 export type Lancamento = {
   especie: 'lancamento'; id: string; tipo: TipoLancamento; descricao: string; valor: number; data: string
-  pago: boolean; categoria_id: string | null; conta_id: string | null; observacao: string | null; criado_em: string
+  pago: boolean; categoria_id: string | null; conta_id: string | null; comercio: string | null; observacao: string | null
+  criado_em: string
 }
 export type Transferencia = {
   especie: 'transferencia'; id: string; conta_origem_id: string; conta_destino_id: string
@@ -19,7 +20,7 @@ export type Filtro = { busca: string; conta: string; categoria: string }
 
 export const SEM_CATEGORIA = 'nenhuma'
 
-const CAMPOS = 'id, tipo, descricao, valor, data, pago, categoria_id, conta_id, observacao, criado_em'
+const CAMPOS = 'id, tipo, descricao, valor, data, pago, categoria_id, conta_id, comercio, observacao, criado_em'
 const comoLancamento = (l: object) =>
   ({ ...l, valor: Number((l as Lancamento).valor), especie: 'lancamento' }) as Lancamento
 
@@ -74,7 +75,7 @@ export function filtrar(itens: Item[], { busca, conta, categoria }: Filtro, { co
     if (conta && !doItem.includes(conta)) return false
     if (categoria && (i.especie !== 'lancamento' || (i.categoria_id ?? SEM_CATEGORIA) !== categoria)) return false
     const texto = i.especie === 'lancamento'
-      ? [i.descricao, i.observacao ?? '', nome(i.categoria_id), nome(i.conta_id)]
+      ? [i.descricao, i.comercio ?? '', i.observacao ?? '', nome(i.categoria_id), nome(i.conta_id)]
       : ['Transferência', ...doItem.map(nome)]
     return simples(texto.join(' ')).includes(procurado)
   })

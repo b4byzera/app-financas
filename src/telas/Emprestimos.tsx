@@ -1,41 +1,44 @@
 import { useState } from 'react'
 import { hoje } from '../datas'
 import { formatarReais, somar } from '../dinheiro'
-import { buscarEmprestimos, type Emprestimo } from '../emprestimos'
+import { buscarParcelas, type Parcela } from '../emprestimos'
 import { buscarOpcoes } from '../lancamentos'
 import { useCarregar } from '../useCarregar'
-import { FormularioEmprestimo, PagarEmprestimo } from './FormularioEmprestimo'
-import { LinhaEmprestimo } from './partes'
+import { FormularioEmprestimo, PagarParcela } from './FormularioEmprestimo'
+import { LinhaParcela } from './LinhaParcela'
 
 const buscar = async () => {
-  const [emprestimos, opcoes] = await Promise.all([buscarEmprestimos(), buscarOpcoes()])
-  return { emprestimos, opcoes }
+  const [parcelas, opcoes] = await Promise.all([buscarParcelas(), buscarOpcoes()])
+  return { parcelas, opcoes }
 }
 
 export function Emprestimos() {
   const { dados, erro, recarregar } = useCarregar(buscar, 'emprestimos')
-  const [editando, setEditando] = useState<Emprestimo | 'novo' | null>(null)
-  const [pagando, setPagando] = useState<Emprestimo | null>(null)
+  // null fecha a janela; { id: null } é um empréstimo novo
+  const [editando, setEditando] = useState<{ id: string | null } | null>(null)
+  const [pagando, setPagando] = useState<Parcela | null>(null)
   const fechar = () => { setEditando(null); setPagando(null) }
   const salvou = () => { fechar(); recarregar() }
 
-  const abertos = dados?.emprestimos.filter((e) => !e.pago_em) ?? []
-  const pagos = dados?.emprestimos.filter((e) => e.pago_em) ?? []
-  const lista = (itens: Emprestimo[]) => (
+  const abertas = dados?.parcelas.filter((p) => !p.pago_em) ?? []
+  const pagas = (dados?.parcelas.filter((p) => p.pago_em) ?? []).sort((a, b) => b.pago_em!.localeCompare(a.pago_em!))
+  const lista = (itens: Parcela[]) => (
     <ul>
-      {itens.map((e) => <LinhaEmprestimo key={e.id} item={e} hoje={hoje()} aoAbrir={setEditando} aoPagar={setPagando} />)}
+      {itens.map((p) => (
+        <LinhaParcela key={p.id} item={p} hoje={hoje()} aoAbrir={() => setEditando({ id: p.emprestimo_id })} aoPagar={setPagando} />
+      ))}
     </ul>
   )
   const grupos = [
-    { titulo: 'Você pediu', rotulo: 'Você deve', vazio: 'Você não deve nada a ninguém.', itens: abertos.filter((e) => e.sentido === 'pedi') },
-    { titulo: 'Você emprestou', rotulo: 'Devem a você', vazio: 'Ninguém deve a você.', itens: abertos.filter((e) => e.sentido === 'emprestei') },
+    { titulo: 'Você pediu', rotulo: 'Você deve', vazio: 'Você não deve nada a ninguém.', itens: abertas.filter((p) => p.sentido === 'pedi') },
+    { titulo: 'Você emprestou', rotulo: 'Devem a você', vazio: 'Ninguém deve a você.', itens: abertas.filter((p) => p.sentido === 'emprestei') },
   ]
 
   return (
     <>
       <header className="topo">
         <h1>Empréstimos</h1>
-        <button className="principal novo" disabled={!dados} onClick={() => setEditando('novo')}>Novo empréstimo</button>
+        <button className="principal novo" disabled={!dados} onClick={() => setEditando({ id: null })}>Novo empréstimo</button>
       </header>
       {erro && <p className="erro" role="alert">{erro} <button onClick={recarregar}>Tentar de novo</button></p>}
       {!dados && !erro && <p className="carregando">Carregando…</p>}
@@ -46,7 +49,7 @@ export function Emprestimos() {
               <h2>{g.titulo}</h2>
               {g.itens.length === 0 ? <p>{g.vazio}</p> : (
                 <>
-                  <p className="devido">{g.rotulo} <strong>{formatarReais(somar(g.itens.map((e) => e.valor)))}</strong></p>
+                  <p className="devido">{g.rotulo} <strong>{formatarReais(somar(g.itens.map((p) => p.valor)))}</strong></p>
                   {lista(g.itens)}
                 </>
               )}
@@ -54,11 +57,9 @@ export function Emprestimos() {
           ))}
         </div>
       )}
-      {pagos.length > 0 && <details className="dia"><summary>Já pagos ({pagos.length})</summary>{lista(pagos)}</details>}
-      {editando && dados && (
-        <FormularioEmprestimo emprestimo={editando === 'novo' ? null : editando} opcoes={dados.opcoes} aoFechar={fechar} aoSalvar={salvou} />
-      )}
-      {pagando && dados && <PagarEmprestimo emprestimo={pagando} opcoes={dados.opcoes} aoFechar={fechar} aoSalvar={salvou} />}
+      {pagas.length > 0 && <details className="dia"><summary>Já pagos ({pagas.length})</summary>{lista(pagas)}</details>}
+      {editando && dados && <FormularioEmprestimo id={editando.id} opcoes={dados.opcoes} aoFechar={fechar} aoSalvar={salvou} />}
+      {pagando && dados && <PagarParcela parcela={pagando} opcoes={dados.opcoes} aoFechar={fechar} aoSalvar={salvou} />}
     </>
   )
 }

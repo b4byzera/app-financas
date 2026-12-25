@@ -61,7 +61,7 @@ export function FormularioLancamento({ item, opcoes, aoFechar, aoSalvar }: Props
       if (!campo('descricao')) return setErro('Escreva uma descrição.')
       dados = {
         tipo, valor, data, pago, descricao: campo('descricao'), conta_id: campo('conta'),
-        categoria_id: campo('categoria') || null, observacao: campo('observacao') || null,
+        categoria_id: campo('categoria') || null, comercio: campo('comercio') || null, observacao: campo('observacao') || null,
       }
     }
     void concluir(item ? supabase.from(tabela).update(dados).eq('id', item.id) : supabase.from(tabela).insert(dados), data)
@@ -92,6 +92,12 @@ export function FormularioLancamento({ item, opcoes, aoFechar, aoSalvar }: Props
             <input name="descricao" defaultValue={lancamento?.descricao} maxLength={80} required />
           </label>
         )}
+        {tipo !== 'transferencia' && (
+          <label>
+            Comércio
+            <input name="comercio" defaultValue={lancamento?.comercio ?? ''} maxLength={60} />
+          </label>
+        )}
         <label>
           Data
           <input name="data" type="date" value={data} onChange={(e) => setData(e.target.value)} required />
@@ -117,7 +123,7 @@ export function FormularioLancamento({ item, opcoes, aoFechar, aoSalvar }: Props
               {tipo === 'receita' ? 'Já recebi' : 'Já paguei'}
             </label>
             <label>
-              Observação (opcional)
+              Observação
               <input name="observacao" defaultValue={lancamento?.observacao ?? ''} maxLength={200} />
             </label>
           </>

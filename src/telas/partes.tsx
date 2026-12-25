@@ -1,7 +1,6 @@
 import { diaCurto, nomeDoMes, somarMeses } from '../datas'
-import { COR_EMPRESTIMO, corDoLancamento, textoSobre, VERDE_ENTRADA } from '../cores'
+import { corDoLancamento, textoSobre } from '../cores'
 import { formatarReais } from '../dinheiro'
-import type { Emprestimo } from '../emprestimos'
 import type { Item, Opcoes } from '../lancamentos'
 
 export function Mes({ mes, aoMudar }: { mes: string; aoMudar: (mes: string) => void }) {
@@ -49,7 +48,7 @@ export function Linha({ item, opcoes, hoje, comData, ocupado, aoAbrir, aoPagar }
     <li className="linha" style={cor ? { background: cor, color: textoSobre(cor) } : undefined}>
       <button onClick={() => aoAbrir(item)}>
         <span className="descricao">{item.descricao}</span>
-        <span className="categoria">{categoria?.nome ?? 'Sem categoria'}</span>
+        <span className="categoria">{categoria?.nome ?? 'Sem categoria'}{item.comercio && `, ${item.comercio}`}</span>
         <span className="detalhe">{comData && `${diaCurto(item.data)}, `}{conta(item.conta_id)}</span>
         <span className="valor">{receita ? '+' : '-'}{formatarReais(item.valor)}</span>
       </button>
@@ -58,32 +57,6 @@ export function Linha({ item, opcoes, hoje, comData, ocupado, aoAbrir, aoPagar }
           <span className={item.data < hoje ? 'atrasado' : undefined}>{item.data < hoje ? 'Atrasado' : 'Pendente'}</span>
           <button disabled={ocupado} aria-label={`Marcar ${item.descricao} como ${receita ? 'recebido' : 'pago'}`} onClick={() => aoPagar(item.id)}>
             {receita ? 'Marcar como recebido' : 'Marcar como pago'}
-          </button>
-        </div>
-      )}
-    </li>
-  )
-}
-
-export function LinhaEmprestimo({ item, hoje, aoAbrir, aoPagar }: {
-  item: Emprestimo; hoje: string; aoAbrir: (e: Emprestimo) => void; aoPagar: (e: Emprestimo) => void
-}) {
-  const pedi = item.sentido === 'pedi'
-  const cor = pedi ? COR_EMPRESTIMO : VERDE_ENTRADA
-  const atrasado = item.vence_em < hoje
-  return (
-    <li className="linha" style={{ background: cor, color: textoSobre(cor) }}>
-      <button onClick={() => aoAbrir(item)}>
-        <span className="descricao">{item.pessoa}</span>
-        <span className="categoria">{pedi ? 'Você pediu emprestado' : 'Você emprestou'}</span>
-        <span className="detalhe">{item.pago_em ? `Pago em ${diaCurto(item.pago_em)}` : `Pagamento em ${diaCurto(item.vence_em)}`}</span>
-        <span className="valor">{pedi ? '-' : '+'}{formatarReais(item.valor)}</span>
-      </button>
-      {!item.pago_em && (
-        <div className="pendente">
-          <span className={atrasado ? 'atrasado' : undefined}>{atrasado ? 'Atrasado' : 'Em aberto'}</span>
-          <button aria-label={`Marcar empréstimo de ${item.pessoa} como ${pedi ? 'pago' : 'recebido'}`} onClick={() => aoPagar(item)}>
-            {pedi ? 'Marcar como pago' : 'Marcar como recebido'}
           </button>
         </div>
       )}
