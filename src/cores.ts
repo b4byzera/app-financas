@@ -17,6 +17,12 @@ export const textoSobre = (fundo: string) =>
 /** Toda entrada é verde. Por isso o verde não aparece entre as cores das despesas. */
 export const VERDE_ENTRADA = '#3B7F5C'
 
+/** Dinheiro que ainda vou devolver. O que vão devolver para mim é entrada, então é verde. */
+export const COR_EMPRESTIMO = '#17405E'
+
+export const corDoLancamento = (tipo: 'despesa' | 'receita', corDaCategoria?: string | null) =>
+  tipo === 'receita' ? VERDE_ENTRADA : corDaCategoria ?? undefined
+
 export const CORES_DESPESA = [
   ['#1F6F9F', 'Azul'], ['#7B4F9D', 'Roxo'], ['#C2463A', 'Vermelho'], ['#D99A1C', 'Amarelo'],
   ['#A8642A', 'Marrom'], ['#B03A78', 'Rosa'], ['#66757F', 'Cinza'],

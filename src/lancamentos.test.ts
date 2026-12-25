@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { nomeDoMes, somarDias, somarMeses } from './datas'
+import { diasDoMes, nomeDoMes, somarDias, somarMeses } from './datas'
 import { agruparPorDia, filtrar, gastosPorCategoria, resumir, SEM_CATEGORIA, type Item, type Lancamento } from './lancamentos'
 
 const l = (dados: Partial<Lancamento>): Lancamento => ({
@@ -40,4 +40,8 @@ it('anda nos meses e dias, inclusive na virada do ano', () => {
   expect(somarMeses('2026-01', -1)).toBe('2025-12')
   expect(somarDias('2028-02-28', 1)).toBe('2028-02-29')
   expect(nomeDoMes('2026-12')).toBe('Dezembro de 2026')
+})
+it('monta o mês do calendário a partir do domingo', () => {
+  expect(diasDoMes('2026-12')).toMatchObject({ vazias: 2, dias: { length: 31, 0: '2026-12-01' } })
+  expect(diasDoMes('2028-02').dias).toHaveLength(29)
 })

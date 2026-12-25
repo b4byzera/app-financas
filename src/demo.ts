@@ -55,6 +55,11 @@ function criar(): Banco {
     contas: [banco, carteira, reserva],
     categorias: [moradia, mercado, restaurantes, transporte, saude, lazer, salario, extras],
     lancamentos, transferencias,
+    emprestimos: [
+      novo({ sentido: 'pedi', pessoa: 'Marcos', valor: 600, data: somarDias(hoje(), -20), vence_em: somarDias(hoje(), 5), conta_id: banco.id, pago_em: null, conta_pagamento_id: null, observacao: null }),
+      novo({ sentido: 'emprestei', pessoa: 'Júlia', valor: 250, data: somarDias(hoje(), -12), vence_em: somarDias(hoje(), 3), conta_id: banco.id, pago_em: null, conta_pagamento_id: null, observacao: null }),
+      novo({ sentido: 'emprestei', pessoa: 'Rafael', valor: 180, data: somarDias(hoje(), -45), vence_em: somarDias(hoje(), -15), conta_id: carteira.id, pago_em: somarDias(hoje(), -16), conta_pagamento_id: carteira.id, observacao: null }),
+    ],
   }
 }
 
@@ -64,6 +69,8 @@ const saldos = (b: Banco) => b.contas.map((c) => {
   const centavos = Math.round(Number(c.saldo_inicial) * 100)
     + soma(b.lancamentos, 'conta_id', (l) => (!l.pago ? 0 : l.tipo === 'receita' ? 1 : -1))
     + soma(b.transferencias, 'conta_destino_id', () => 1) + soma(b.transferencias, 'conta_origem_id', () => -1)
+    + soma(b.emprestimos, 'conta_id', (e) => (e.sentido === 'pedi' ? 1 : -1))
+    + soma(b.emprestimos, 'conta_pagamento_id', (e) => (e.sentido === 'pedi' ? -1 : 1))
   return { conta_id: c.id, saldo: centavos / 100 }
 })
 
@@ -71,7 +78,7 @@ const responder = (status: number, corpo?: unknown) =>
   new Response(corpo === undefined ? null : JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } })
 
 const comparar: Record<string, (a: string, b: string) => boolean> = {
-  eq: (a, b) => a === b, gte: (a, b) => a >= b, lte: (a, b) => a <= b, lt: (a, b) => a < b,
+  eq: (a, b) => a === b, gte: (a, b) => a >= b, lte: (a, b) => a <= b, lt: (a, b) => a < b, is: (a, b) => a === b,
 }
 
 export async function fetchDemo(entrada: RequestInfo | URL, opcoes: RequestInit = {}): Promise<Response> {

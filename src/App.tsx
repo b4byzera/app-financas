@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { hoje, mesDe } from './datas'
 import { DEMO, supabase } from './supabase'
 import { Ajustes } from './telas/Ajustes'
+import { Emprestimos } from './telas/Emprestimos'
 import { Inicio } from './telas/Inicio'
 import { Lancamentos } from './telas/Lancamentos'
 import { Entrar } from './telas/Entrar'
@@ -10,8 +11,8 @@ import { Contas } from './telas/Contas'
 import { Categorias } from './telas/Categorias'
 import { Perfil } from './telas/Perfil'
 
-const menu = { inicio: 'Início', lancamentos: 'Lançamentos', contas: 'Contas', ajustes: 'Ajustes' }
-const telas = [...Object.keys(menu), 'categorias', 'perfil']
+const menu = { inicio: 'Início', lancamentos: 'Lançamentos', emprestimos: 'Empréstimos', ajustes: 'Ajustes' }
+const telas = [...Object.keys(menu), 'contas', 'categorias', 'perfil']
 
 const telaDoEndereco = () => {
   const nome = location.hash.replace(/^#\/?/, '')
@@ -52,6 +53,7 @@ export function App() {
       <main key={sessao.user.id}>
         {tela === 'inicio' && <Inicio mes={mes} aoMudarMes={setMes} />}
         {tela === 'lancamentos' && <Lancamentos mes={mes} aoMudarMes={setMes} />}
+        {tela === 'emprestimos' && <Emprestimos />}
         {tela === 'ajustes' && <Ajustes />}
         {tela === 'contas' && <Contas />}
         {tela === 'categorias' && <Categorias />}

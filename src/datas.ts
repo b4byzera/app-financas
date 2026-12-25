@@ -29,3 +29,10 @@ const maiuscula = (t: string) => t[0].toUpperCase() + t.slice(1)
 export const nomeDoMes = (mes: string) => maiuscula(formatoMes.format(lerData(mes)))
 export const nomeDoDia = (data: string) => maiuscula(formatoDia.format(lerData(data)))
 export const diaCurto = (data: string) => formatoCurto.format(lerData(data))
+
+/** Quantas casas vazias vêm antes do dia 1 (semana começa no domingo) e todos os dias do mês. */
+export function diasDoMes(mes: string) {
+  const primeiro = lerData(mes)
+  const ultimo = new Date(primeiro.getFullYear(), primeiro.getMonth() + 1, 0).getDate()
+  return { vazias: primeiro.getDay(), dias: Array.from({ length: ultimo }, (_, i) => `${mes}-${dois(i + 1)}`) }
+}
