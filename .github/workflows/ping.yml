@@ -1,0 +1,25 @@
+name: Manter o Supabase ativo
+
+# Quatro vezes por dia. O GitHub desliga agendamentos de repositórios públicos
+# após 60 dias sem atividade; para religar: Actions > este fluxo > Enable workflow.
+on:
+  schedule:
+    - cron: '17 3,9,15,21 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Consultar o banco
+        env:
+          URL_PROJETO: https://yiaeikzioovqetpsnigx.supabase.co
+          CHAVE_PUBLICAVEL: sb_publishable_NMWOpa2uqtWHq3_WkTgifA_bkVRSvyZ
+        run: |
+          resposta=$(curl --fail-with-body --silent --show-error --retry 3 --retry-all-errors \
+            -X POST "$URL_PROJETO/rest/v1/rpc/ping" -H "apikey: $CHAVE_PUBLICAVEL")
+          echo "Resposta: $resposta"
+          test "$resposta" = "true"
