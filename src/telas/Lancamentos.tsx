@@ -1,79 +1,99 @@
 import { useState } from 'react'
-import { hoje, mesDe, nomeDoDia } from '../datas'
-import { agruparPorDia, buscarMes, buscarOpcoes, filtrar, marcarPago, resumir, SEM_CATEGORIA, type Item } from '../lancamentos'
+import { avisar, dadosMudaram } from '../avisos'
+import { hoje, mesDe } from '../datas'
+import { formatarReais } from '../dinheiro'
+import { Icone } from '../Icone'
+import { agruparPorDia, buscarMes, buscarOpcoes, filtrar, marcarPago, SEM_CATEGORIA, type Filtro, type Item } from '../lancamentos'
 import { explicarErro } from '../supabase'
 import { useCarregar } from '../useCarregar'
 import { FormularioLancamento } from './FormularioLancamento'
-import { Linha, Mes, Resumo } from './partes'
+import { Card, Folha, Mes, Topo } from './partes'
 
-const semFiltro = { busca: '', conta: '', categoria: '' }
+const semFiltro: Filtro = { busca: '', tipo: '', conta: '', categoria: '' }
+const mostrar = [['', 'Tudo'], ['receita', 'Entradas'], ['despesa', 'Saídas']] as const
 
-export function Lancamentos({ mes, aoMudarMes }: { mes: string; aoMudarMes: (mes: string) => void }) {
+export function Lancamentos({ mes, aoMudarMes, aoCriar }: { mes: string; aoMudarMes: (mes: string) => void; aoCriar: () => void }) {
   const opcoes = useCarregar(buscarOpcoes, 'opcoes')
   const { dados: itens, erro: erroDaLista, recarregar } = useCarregar(() => buscarMes(mes), mes)
   const [filtro, setFiltro] = useState(semFiltro)
-  const [editando, setEditando] = useState<Item | 'novo' | null>(null)
+  const [editando, setEditando] = useState<Item | null>(null)
   const [erroAoPagar, setErroAoPagar] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const erro = opcoes.erro || erroDaLista
   const filtrando = Object.values(filtro).some(Boolean)
 
-  async function pagar(id: string) {
+  async function pagar(item: Item) {
+    if (item.especie !== 'lancamento') return
     setOcupado(true)
-    try { await marcarPago(id); setErroAoPagar(''); recarregar() }
-    catch (falha) { setErroAoPagar(explicarErro(falha as Error)) }
+    try {
+      await marcarPago(item.id)
+      setErroAoPagar('')
+      recarregar()
+      avisar({
+        texto: `${item.descricao}: ${item.tipo === 'receita' ? 'recebido' : 'pago'}, ${formatarReais(item.valor)}`,
+        desfazer: async () => { await marcarPago(item.id, false); dadosMudaram() },
+      })
+    } catch (falha) { setErroAoPagar(explicarErro(falha as Error)) }
     setOcupado(false)
   }
 
   const visiveis = itens && opcoes.dados ? filtrar(itens, filtro, opcoes.dados) : undefined
   return (
     <>
-      <header className="topo">
-        <h1>Lançamentos</h1>
-        <button className="principal novo" disabled={!opcoes.dados} onClick={() => setEditando('novo')}>Novo lançamento</button>
-      </header>
-      <Mes mes={mes} aoMudar={aoMudarMes} />
+      <Topo titulo="Lançamentos" />
+      <div className="controles">
+        <Mes mes={mes} aoMudar={aoMudarMes}>
+          <small>{visiveis ? `${visiveis.length} ${visiveis.length === 1 ? 'lançamento' : 'lançamentos'}` : 'Carregando…'}</small>
+        </Mes>
+        <div className="busca">
+          <Icone nome="buscar" />
+          <input type="search" aria-label="Buscar" placeholder="Buscar" value={filtro.busca} onChange={(e) => setFiltro({ ...filtro, busca: e.target.value })} />
+        </div>
+        <div className="escolha" role="radiogroup" aria-label="Mostrar">
+          {mostrar.map(([valor, nome]) => (
+            <label key={nome}><input type="radio" name="mostrar" checked={filtro.tipo === valor} onChange={() => setFiltro({ ...filtro, tipo: valor, categoria: '' })} />{nome}</label>
+          ))}
+        </div>
+        {opcoes.dados && (
+          <div className="dois">
+            <select aria-label="Filtrar por conta" value={filtro.conta} onChange={(e) => setFiltro({ ...filtro, conta: e.target.value })}>
+              <option value="">Todas as contas</option>
+              {opcoes.dados.contas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+            </select>
+            <select aria-label="Filtrar por categoria" value={filtro.categoria} onChange={(e) => setFiltro({ ...filtro, categoria: e.target.value })}>
+              <option value="">Todas as categorias</option>
+              {(['despesa', 'receita'] as const).filter((t) => !filtro.tipo || filtro.tipo === t).map((t) => (
+                <optgroup key={t} label={t === 'despesa' ? 'Saídas' : 'Entradas'}>
+                  {opcoes.dados!.categorias.filter((c) => c.tipo === t).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+                </optgroup>
+              ))}
+              <option value={SEM_CATEGORIA}>Sem categoria</option>
+            </select>
+          </div>
+        )}
+      </div>
       {erro && <p className="erro" role="alert">{erro} <button onClick={() => { opcoes.recarregar(); recarregar() }}>Tentar de novo</button></p>}
       {erroAoPagar && <p className="erro" role="alert">{erroAoPagar}</p>}
-      {opcoes.dados && (
-        <div className="filtros">
-          <input type="search" aria-label="Buscar" placeholder="Buscar" value={filtro.busca} onChange={(e) => setFiltro({ ...filtro, busca: e.target.value })} />
-          <select aria-label="Filtrar por conta" value={filtro.conta} onChange={(e) => setFiltro({ ...filtro, conta: e.target.value })}>
-            <option value="">Todas as contas</option>
-            {opcoes.dados.contas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-          </select>
-          <select aria-label="Filtrar por categoria" value={filtro.categoria} onChange={(e) => setFiltro({ ...filtro, categoria: e.target.value })}>
-            <option value="">Todas as categorias</option>
-            {(['despesa', 'receita'] as const).map((t) => (
-              <optgroup key={t} label={t === 'despesa' ? 'Despesas' : 'Receitas'}>
-                {opcoes.dados!.categorias.filter((c) => c.tipo === t).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-              </optgroup>
-            ))}
-            <option value={SEM_CATEGORIA}>Sem categoria</option>
-          </select>
+      {!visiveis && !erro && <p className="carregando">Carregando…</p>}
+      {visiveis?.length === 0 && (
+        <div className="vazio">
+          <p>{filtrando ? 'Nada encontrado neste mês.' : 'Nenhum lançamento neste mês. Anote o que entrou e o que saiu para acompanhar o dinheiro.'}</p>
+          {filtrando
+            ? <button className="principal" onClick={() => setFiltro(semFiltro)}>Limpar filtros</button>
+            : <button className="principal" onClick={aoCriar}>Novo lançamento</button>}
         </div>
       )}
-      {!visiveis && !erro && <p className="carregando">Carregando…</p>}
-      {visiveis && visiveis.length > 0 && <Resumo {...resumir(visiveis)} />}
-      {visiveis?.length === 0 && (filtrando
-        ? <p className="vazio">Nada encontrado neste mês. <button onClick={() => setFiltro(semFiltro)}>Limpar filtros</button></p>
-        : <p className="vazio">Nenhum lançamento neste mês. Anote o que entrou e o que saiu para acompanhar o dinheiro.</p>)}
-      {visiveis && agruparPorDia(visiveis).map(([dia, doDia]) => (
-        <section className="dia" key={dia}>
-          <h3>{nomeDoDia(dia)}</h3>
-          <ul>
-            {doDia.map((i) => (
-              <Linha key={i.id} item={i} opcoes={opcoes.dados!} hoje={hoje()} ocupado={ocupado} aoAbrir={setEditando} aoPagar={pagar} />
-            ))}
-          </ul>
-        </section>
-      ))}
+      <div className="folhas rolo">
+        {visiveis && agruparPorDia(visiveis).map(([dia, doDia]) => (
+          <Folha key={dia} dia={dia} hoje={hoje()}>
+            {doDia.map((i) => <Card key={i.id} item={i} opcoes={opcoes.dados!} hoje={hoje()} ocupado={ocupado} aoAbrir={setEditando} aoPagar={pagar} />)}
+          </Folha>
+        ))}
+      </div>
       {editando && opcoes.dados && (
         <FormularioLancamento
-          item={editando === 'novo' ? null : editando}
-          opcoes={opcoes.dados}
-          aoFechar={() => setEditando(null)}
-          aoSalvar={(data) => { setEditando(null); if (data) aoMudarMes(mesDe(data)); recarregar() }}
+          item={editando} opcoes={opcoes.dados} aoFechar={() => setEditando(null)}
+          aoSalvar={(salvo) => { setEditando(null); if (salvo) aoMudarMes(mesDe(salvo.data)); recarregar() }}
         />
       )}
     </>

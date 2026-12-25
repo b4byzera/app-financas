@@ -41,6 +41,10 @@ it('filtra por conta e categoria', () => {
   expect(ids({ categoria: 'm' })).toBe('23')
   expect(ids({ categoria: SEM_CATEGORIA })).toBe('145')
 })
+it('filtra entradas e saídas, sem transferências', () => {
+  expect(ids({ tipo: 'receita' })).toBe('1')
+  expect(ids({ tipo: 'despesa' })).toBe('2345')
+})
 it('anda nos meses e dias, inclusive na virada do ano', () => {
   expect(somarMeses('2026-12', 1)).toBe('2027-01')
   expect(somarMeses('2026-01', -1)).toBe('2025-12')

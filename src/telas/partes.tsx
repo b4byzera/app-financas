@@ -1,65 +1,97 @@
-import { diaCurto, nomeDoMes, somarMeses } from '../datas'
-import { corDoLancamento, textoSobre } from '../cores'
+import type { ReactNode } from 'react'
+import { diaDaSemana, diasEntre, mesAbreviado, nomeCurtoDoMes, numeroDoDia, somarMeses } from '../datas'
+import { pintar, TOM_DIVIDA, TOM_ENTRADA, TOM_NEUTRO, tomDoLancamento } from '../cores'
 import { formatarReais } from '../dinheiro'
-import type { Item, Opcoes } from '../lancamentos'
+import type { Parcela } from '../emprestimos'
+import { Icone, iconeDaCategoria, type NomeIcone } from '../Icone'
+import type { Item, Lancamento, Opcoes } from '../lancamentos'
 
-export function Mes({ mes, aoMudar }: { mes: string; aoMudar: (mes: string) => void }) {
+export function Topo({ titulo, voltar, children }: { titulo: string; voltar?: boolean; children?: ReactNode }) {
   return (
-    <div className="mes">
-      <button aria-label="Mês anterior" onClick={() => aoMudar(somarMeses(mes, -1))}>‹</button>
-      <h2 aria-live="polite">{nomeDoMes(mes)}</h2>
-      <button aria-label="Próximo mês" onClick={() => aoMudar(somarMeses(mes, 1))}>›</button>
+    <header className="topo">
+      {voltar && <a className="redondo" href="#ajustes" aria-label="Voltar para Ajustes"><Icone nome="voltar" /></a>}
+      <h1 tabIndex={-1}>{titulo}</h1>
+      {children}
+    </header>
+  )
+}
+
+export function Mes({ mes, aoMudar, children }: { mes: string; aoMudar: (mes: string) => void; children?: ReactNode }) {
+  return (
+    <div className="mes azul">
+      <button aria-label="Mês anterior" onClick={() => aoMudar(somarMeses(mes, -1))}><Icone nome="voltar" /></button>
+      <div aria-live="polite"><h2>{nomeCurtoDoMes(mes)}</h2>{children}</div>
+      <button aria-label="Próximo mês" onClick={() => aoMudar(somarMeses(mes, 1))}><Icone nome="avancar" /></button>
     </div>
   )
 }
 
-export function Resumo({ entrou, saiu, sobrou }: { entrou: number; saiu: number; sobrou: number }) {
+export const comSinal = (entra: boolean, valor: number) => (entra ? '+' : '−') + formatarReais(valor)
+
+export type Vencimento = Lancamento | Parcela
+export const venceEm = (v: Vencimento) => (v.especie === 'parcela' ? v.vence_em : v.data)
+
+/** Como um lançamento, transferência ou parcela aparece em cards e no calendário. */
+export function retrato(item: Item | Parcela, opcoes: Opcoes) {
+  if (item.especie === 'transferencia') {
+    const conta = (id: string) => opcoes.contas.find((c) => c.id === id)?.nome ?? ''
+    return {
+      tom: TOM_NEUTRO, icone: 'transferencia' as NomeIcone, titulo: 'Transferência', valor: formatarReais(item.valor),
+      detalhe: `De ${conta(item.conta_origem_id)} para ${conta(item.conta_destino_id)}`, entra: false, pago: true,
+    }
+  }
+  if (item.especie === 'parcela') {
+    const entra = item.sentido === 'emprestei'
+    return {
+      tom: entra ? TOM_ENTRADA : TOM_DIVIDA, icone: 'pessoa' as NomeIcone, titulo: item.pessoa, valor: comSinal(entra, item.valor),
+      detalhe: (entra ? 'Deve a você' : 'Você deve') + (item.total > 1 ? `, parcela ${item.numero} de ${item.total}` : ''),
+      entra, pago: item.pago_em !== null,
+    }
+  }
+  const categoria = opcoes.categorias.find((c) => c.id === item.categoria_id)
+  const entra = item.tipo === 'receita'
+  const nome = categoria?.nome ?? 'Sem categoria'
+  // A categoria está sempre escrita. Se ela já é o título, a segunda linha diz se é entrada ou saída
+  const resto = [nome, item.comercio].filter((t) => t && t !== item.descricao)
+  return {
+    tom: tomDoLancamento(item.tipo, categoria?.cor), icone: iconeDaCategoria(nome, entra), titulo: item.descricao,
+    detalhe: [...(resto.length ? resto : [entra ? 'Entrada' : 'Saída']), !item.pago && (entra ? 'a receber' : 'a pagar')].filter(Boolean).join(', '),
+    valor: comSinal(entra, item.valor), entra, pago: item.pago,
+  }
+}
+
+export function Card<T extends Item | Parcela>({ item, opcoes, hoje, ocupado, aoAbrir, aoPagar }: {
+  item: T; opcoes: Opcoes; hoje: string; ocupado?: boolean; aoAbrir: (i: T) => void; aoPagar?: (i: T) => void
+}) {
+  const { tom, icone, titulo, detalhe, valor, entra, pago } = retrato(item, opcoes)
+  const data = item.especie === 'parcela' ? item.vence_em : item.data
+  const atraso = pago ? 0 : diasEntre(data, hoje)
   return (
-    <dl className="resumo">
-      <div><dt>Entrou</dt><dd>{formatarReais(entrou)}</dd></div>
-      <div><dt>Saiu</dt><dd>{formatarReais(saiu)}</dd></div>
-      <div><dt>{sobrou < 0 ? 'Faltou' : 'Sobrou'}</dt><dd>{formatarReais(Math.abs(sobrou))}</dd></div>
-    </dl>
+    <li className={tom === TOM_DIVIDA ? 'card escuro' : 'card'} style={pintar(tom)}>
+      <button className="abre" onClick={() => aoAbrir(item)}>
+        <span className="selo"><Icone nome={icone} /></span>
+        <span className="texto">
+          <span className="titulo">{titulo}</span>
+          <span>{detalhe}</span>
+          {atraso > 0 && <strong className="atraso"><Icone nome="alerta" tamanho={16} />Atrasado há {atraso} {atraso === 1 ? 'dia' : 'dias'}</strong>}
+          <span className="num">{valor}</span>
+        </span>
+      </button>
+      {!pago && aoPagar && (
+        <button className="pagar" disabled={ocupado} onClick={() => aoPagar(item)}>
+          {entra ? 'Já recebi' : 'Já paguei'}<span className="sr"> {titulo}</span>
+        </button>
+      )}
+    </li>
   )
 }
 
-type PropsLinha = {
-  item: Item; opcoes: Opcoes; hoje: string; comData?: boolean; ocupado: boolean
-  aoAbrir: (i: Item) => void; aoPagar: (id: string) => void
-}
-
-export function Linha({ item, opcoes, hoje, comData, ocupado, aoAbrir, aoPagar }: PropsLinha) {
-  const conta = (id: string | null) => opcoes.contas.find((c) => c.id === id)?.nome ?? ''
-  if (item.especie === 'transferencia') {
-    return (
-      <li className="linha">
-        <button onClick={() => aoAbrir(item)}>
-          <span className="descricao">Transferência</span>
-          <span className="detalhe">{conta(item.conta_origem_id)} para {conta(item.conta_destino_id)}</span>
-          <span className="valor">{formatarReais(item.valor)}</span>
-        </button>
-      </li>
-    )
-  }
-  const categoria = opcoes.categorias.find((c) => c.id === item.categoria_id)
-  const receita = item.tipo === 'receita'
-  const cor = corDoLancamento(item.tipo, categoria?.cor)
+/** Um dia da folhinha: o número grande de um lado e os cards do outro. */
+export function Folha({ dia, hoje, comMes, children }: { dia: string; hoje: string; comMes?: boolean; children: ReactNode }) {
   return (
-    <li className="linha" style={cor ? { background: cor, color: textoSobre(cor) } : undefined}>
-      <button onClick={() => aoAbrir(item)}>
-        <span className="descricao">{item.descricao}</span>
-        <span className="categoria">{categoria?.nome ?? 'Sem categoria'}{item.comercio && `, ${item.comercio}`}</span>
-        <span className="detalhe">{comData && `${diaCurto(item.data)}, `}{conta(item.conta_id)}</span>
-        <span className="valor">{receita ? '+' : '-'}{formatarReais(item.valor)}</span>
-      </button>
-      {!item.pago && (
-        <div className="pendente">
-          <span className={item.data < hoje ? 'atrasado' : undefined}>{item.data < hoje ? 'Atrasado' : 'Pendente'}</span>
-          <button disabled={ocupado} aria-label={`Marcar ${item.descricao} como ${receita ? 'recebido' : 'pago'}`} onClick={() => aoPagar(item.id)}>
-            {receita ? 'Marcar como recebido' : 'Marcar como pago'}
-          </button>
-        </div>
-      )}
-    </li>
+    <section className={dia === hoje ? 'folha azul' : 'folha'}>
+      <h3><span className="num">{numeroDoDia(dia)}</span>{comMes ? mesAbreviado(dia) : dia === hoje ? 'Hoje' : diaDaSemana(dia).replace('-feira', '')}</h3>
+      <ul>{children}</ul>
+    </section>
   )
 }

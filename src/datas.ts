@@ -27,6 +27,17 @@ const formatoCurto = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '
 
 const maiuscula = (t: string) => t[0].toUpperCase() + t.slice(1)
 export const nomeDoMes = (mes: string) => maiuscula(formatoMes.format(lerData(mes)))
+/** Só o mês; o ano aparece quando não é o atual. */
+export const nomeCurtoDoMes = (mes: string) =>
+  mes.slice(0, 4) === hoje().slice(0, 4) ? nomeDoMes(mes).split(' ')[0] : nomeDoMes(mes)
+export const numeroDoDia = (data: string) => Number(data.slice(8))
+const parte = (opcoes: Intl.DateTimeFormatOptions) => {
+  const formato = new Intl.DateTimeFormat('pt-BR', opcoes)
+  return (data: string) => maiuscula(formato.format(lerData(data)).replace('.', ''))
+}
+export const diaDaSemana = parte({ weekday: 'long' })
+export const mesAbreviado = parte({ month: 'short' })
+export const diasEntre = (de: string, ate: string) => Math.round((lerData(ate).getTime() - lerData(de).getTime()) / 864e5)
 export const nomeDoDia = (data: string) => maiuscula(formatoDia.format(lerData(data)))
 export const diaCurto = (data: string) => formatoCurto.format(lerData(data))
 

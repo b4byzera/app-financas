@@ -1,11 +1,9 @@
-import { VERDE_ENTRADA } from './cores'
+import { tomDoLancamento, TOM_ENTRADA, type Tom } from './cores'
 import type { OpcaoCategoria } from './lancamentos'
 
-export type Fatia = { chave: string; nome: string; valor: number; cor: string; entrada: boolean }
+export type Fatia = { chave: string; nome: string; valor: number; tom: Tom; entrada: boolean }
 
-const COR_SEM_CATEGORIA = '#66757F'
-
-/** A entrada vem primeiro, depois as despesas por categoria, da maior para a menor. */
+/** A entrada vem primeiro, depois as saídas por categoria, da maior para a menor. */
 export function montarFatias(
   entrou: number,
   gastos: { categoria_id: string | null; total: number }[],
@@ -21,42 +19,50 @@ export function montarFatias(
         chave: g.categoria_id ?? 'sem-categoria',
         nome: categoria?.nome ?? 'Sem categoria',
         valor: g.total,
-        cor: categoria?.cor ?? COR_SEM_CATEGORIA,
+        tom: tomDoLancamento('despesa', categoria?.cor),
         entrada: false,
       }
     })
   if (entrou <= 0) return saidas
-  return [{ chave: 'entradas', nome: 'Entradas', valor: entrou, cor: VERDE_ENTRADA, entrada: true }, ...saidas]
+  return [{ chave: 'entradas', nome: 'Entradas', valor: entrou, tom: TOM_ENTRADA, entrada: true }, ...saidas]
 }
 
-export const CENTRO = 50
-export const RAIO = 48
-
-/** Ponto da borda, com a volta (0 a 1) começando no alto e seguindo o relógio. */
-const ponto = (volta: number) => {
-  const angulo = volta * 2 * Math.PI
-  const arredondar = (n: number) => Math.round(n * 10000) / 10000
-  return `${arredondar(CENTRO + RAIO * Math.sin(angulo))} ${arredondar(CENTRO - RAIO * Math.cos(angulo))}`
-}
-const arco = (ate: number) => `A${RAIO} ${RAIO} 0 0 1 ${ponto(ate)}`
+export type FatiaPosta = Fatia & { inicio: number; fim: number }
 
 /**
- * Um caminho SVG por fatia, num quadro de 100 × 100. O arco é sempre feito em duas
- * metades: um arco só, do começo ao mesmo ponto, não desenha nada.
+ * Lugar de cada fatia na volta (0 a 1, a partir do alto, no sentido do relógio).
+ * As entradas ficam à esquerda e as saídas à direita, de frente para os nomes. As maiores
+ * saídas vão para o meio e as menores para as pontas, assim as linhas até os nomes não se cruzam.
  */
-export function caminhos(fatias: Fatia[]): { fatia: Fatia; d: string }[] {
-  const visiveis = fatias.filter((f) => f.valor > 0)
-  const total = visiveis.reduce((soma, f) => soma + f.valor, 0)
-  let antes = 0
-  return visiveis.map((fatia) => {
-    const inicio = antes / total
-    antes += fatia.valor
-    const fim = antes / total
-    const arcos = arco((inicio + fim) / 2) + arco(fim)
-    // Fatia única é o círculo inteiro, sem os raios até o centro
-    const d = visiveis.length === 1
-      ? `M${ponto(inicio)}${arcos}Z`
-      : `M${CENTRO} ${CENTRO}L${ponto(inicio)}${arcos}Z`
-    return { fatia, d }
+export function posicionar(fatias: Fatia[]): FatiaPosta[] {
+  const total = fatias.reduce((soma, f) => soma + f.valor, 0)
+  const entradas = fatias.filter((f) => f.entrada)
+  const saidas: Fatia[] = []
+  fatias.filter((f) => !f.entrada).forEach((f, i) => (i % 2 ? saidas.push(f) : saidas.unshift(f)))
+  const parteEntradas = entradas.reduce((soma, f) => soma + f.valor, 0) / total
+  let fim = entradas.length ? 0.75 - parteEntradas / 2 : 0
+  return [...entradas, ...saidas].map((f) => {
+    const inicio = fim
+    fim += f.valor / total
+    return { ...f, inicio, fim }
   })
+}
+
+export type Circulo = { cx: number; cy: number; raio: number }
+
+export const pontoNaVolta = (volta: number, { cx, cy, raio }: Circulo): [number, number] => {
+  const angulo = volta * 2 * Math.PI
+  const arredondar = (n: number) => Math.round(n * 100) / 100
+  return [arredondar(cx + raio * Math.sin(angulo)), arredondar(cy - raio * Math.cos(angulo))]
+}
+
+/**
+ * Caminho SVG da fatia. O arco é sempre feito em duas metades: um arco só, do começo ao
+ * mesmo ponto, não desenha nada. A fatia única é o círculo inteiro, sem os raios até o centro.
+ */
+export function caminho({ inicio, fim }: { inicio: number; fim: number }, circulo: Circulo) {
+  const ponto = (volta: number) => pontoNaVolta(volta, circulo).join(' ')
+  const arco = (ate: number) => `A${circulo.raio} ${circulo.raio} 0 0 1 ${ponto(ate)}`
+  const arcos = arco((inicio + fim) / 2) + arco(fim)
+  return fim - inicio > 0.99999 ? `M${ponto(inicio)}${arcos}Z` : `M${circulo.cx} ${circulo.cy}L${ponto(inicio)}${arcos}Z`
 }

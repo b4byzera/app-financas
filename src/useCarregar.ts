@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { ouvirMudancas } from './avisos'
 import { explicarErro } from './supabase'
 
 /** Busca dados e ignora respostas atrasadas, como as de um mês que já não está na tela. */
@@ -18,5 +19,6 @@ export function useCarregar<T>(buscar: () => Promise<T>, chave: string) {
   }, [chave, vez])
 
   const recarregar = useCallback(() => setVez((v) => v + 1), [])
+  useEffect(() => ouvirMudancas(recarregar), [recarregar])
   return { dados: estado?.chave === chave ? estado.dados : undefined, erro, recarregar }
 }

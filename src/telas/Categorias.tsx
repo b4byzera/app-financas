@@ -1,26 +1,30 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { CORES_DESPESA, VERDE_ENTRADA } from '../cores'
+import { pintar, tomDoLancamento, TONS_SAIDA, VERDE_ENTRADA } from '../cores'
+import { Icone, iconeDaCategoria } from '../Icone'
 import { explicarErro, supabase } from '../supabase'
 import { Janela } from '../Janela'
+import { Topo } from './partes'
 
 type Tipo = 'despesa' | 'receita'
 type Categoria = { id: string; nome: string; tipo: Tipo; cor: string | null; arquivada: boolean }
 
 const grupos: { tipo: Tipo; titulo: string }[] = [
-  { tipo: 'despesa', titulo: 'Despesas' },
-  { tipo: 'receita', titulo: 'Receitas' },
+  { tipo: 'despesa', titulo: 'Saídas' },
+  { tipo: 'receita', titulo: 'Entradas' },
 ]
 
+const novaDe = { despesa: 'Nova categoria de saída', receita: 'Nova categoria de entrada' }
+
 const comuns: Pick<Categoria, 'nome' | 'tipo' | 'cor'>[] = [
-  { nome: 'Moradia', tipo: 'despesa', cor: '#1F6F9F' },
-  { nome: 'Mercado', tipo: 'despesa', cor: '#B03A78' },
-  { nome: 'Restaurantes', tipo: 'despesa', cor: '#C2463A' },
-  { nome: 'Transporte', tipo: 'despesa', cor: '#D99A1C' },
-  { nome: 'Saúde', tipo: 'despesa', cor: '#7B4F9D' },
-  { nome: 'Lazer', tipo: 'despesa', cor: '#A8642A' },
-  { nome: 'Outras despesas', tipo: 'despesa', cor: '#66757F' },
+  { nome: 'Moradia', tipo: 'despesa', cor: '#6527B6' },
+  { nome: 'Mercado', tipo: 'despesa', cor: '#D2800C' },
+  { nome: 'Restaurantes', tipo: 'despesa', cor: '#E21409' },
+  { nome: 'Transporte', tipo: 'despesa', cor: '#0E9CE3' },
+  { nome: 'Saúde', tipo: 'despesa', cor: '#E05EA9' },
+  { nome: 'Lazer', tipo: 'despesa', cor: '#683B00' },
+  { nome: 'Outras despesas', tipo: 'despesa', cor: '#575F7B' },
   { nome: 'Salário', tipo: 'receita', cor: VERDE_ENTRADA },
-  { nome: 'Outras receitas', tipo: 'receita', cor: VERDE_ENTRADA },
+  { nome: 'Outras entradas', tipo: 'receita', cor: VERDE_ENTRADA },
 ]
 
 export function Categorias() {
@@ -50,7 +54,7 @@ export function Categorias() {
 
   return (
     <>
-      <header className="topo"><h1>Categorias</h1></header>
+      <Topo titulo="Categorias" voltar />
       {erro && <p className="erro" role="alert">{erro} <button onClick={carregar}>Tentar de novo</button></p>}
       {!categorias && !erro && <p className="carregando">Carregando…</p>}
       {categorias?.length === 0 && (
@@ -60,12 +64,12 @@ export function Categorias() {
         </div>
       )}
       {categorias && (
-        <div className="grupos">
+        <div className="colunas">
           {grupos.map((g) => (
             <section key={g.tipo}>
               <h2>{g.titulo}</h2>
               <Lista itens={categorias.filter((c) => c.tipo === g.tipo && !c.arquivada)} aoAbrir={setEditando} />
-              <button onClick={() => setEditando(g.tipo)}>{g.tipo === 'despesa' ? 'Nova categoria de despesa' : 'Nova categoria de receita'}</button>
+              <button onClick={() => setEditando(g.tipo)}><Icone nome="mais" tamanho={20} />{novaDe[g.tipo]}</button>
             </section>
           ))}
         </div>
@@ -89,11 +93,11 @@ export function Categorias() {
 
 function Lista({ itens, aoAbrir }: { itens: Categoria[]; aoAbrir: (c: Categoria) => void }) {
   return (
-    <ul className="categorias">
+    <ul className="paleta">
       {itens.map((c) => (
         <li key={c.id}>
-          <button onClick={() => aoAbrir(c)}>
-            <i style={{ background: c.tipo === 'receita' ? VERDE_ENTRADA : c.cor ?? '#66757F' }} aria-hidden="true" />
+          <button style={pintar(tomDoLancamento(c.tipo, c.cor))} onClick={() => aoAbrir(c)}>
+            <Icone nome={iconeDaCategoria(c.nome, c.tipo === 'receita')} />
             {c.nome}
           </button>
         </li>
@@ -123,32 +127,33 @@ function Formulario({ alvo, aoFechar, aoSalvar }: { alvo: Categoria | Tipo; aoFe
     const campos = new FormData(evento.currentTarget)
     const nome = String(campos.get('nome')).trim()
     if (!nome) return setErro('Dê um nome para a categoria.')
-    void gravar({ nome, cor: tipo === 'receita' ? VERDE_ENTRADA : String(campos.get('cor')) })
+    void gravar({ nome, cor: tipo === 'receita' ? VERDE_ENTRADA : String(campos.get('cor') ?? categoria?.cor ?? TONS_SAIDA[0].forte) })
   }
 
-  const titulo = categoria ? 'Editar categoria' : tipo === 'despesa' ? 'Nova categoria de despesa' : 'Nova categoria de receita'
+  const titulo = categoria ? 'Editar categoria' : novaDe[tipo]
   return (
     <Janela titulo={titulo} aoFechar={aoFechar}>
-      <form onSubmit={enviar}>
+      <form className="corpo" onSubmit={enviar}>
         <label>
           Nome
           <input name="nome" defaultValue={categoria?.nome} maxLength={40} required autoFocus />
         </label>
-        {tipo === 'despesa' && <fieldset>
+        {tipo === 'despesa' && <fieldset className="categorias">
           <legend>Cor dos cards</legend>
-          {CORES_DESPESA.map(([valor, nome]) => (
-            <input key={valor} type="radio" name="cor" value={valor} aria-label={nome} title={nome}
-              style={{ background: valor }} defaultChecked={valor === (categoria?.cor ?? '#1F6F9F')} />
+          {TONS_SAIDA.map((t) => (
+            <label key={t.forte} style={pintar(t)}>
+              <input type="radio" name="cor" value={t.forte} defaultChecked={t.forte === tomDoLancamento('despesa', categoria ? categoria.cor : TONS_SAIDA[0].forte).forte} />
+              {t.nome}
+            </label>
           ))}
         </fieldset>}
         {erro && <p className="erro" role="alert">{erro}</p>}
         <div className="acoes">
           {categoria && (
-            <button type="button" className="discreto" disabled={salvando} onClick={() => gravar({ arquivada: !categoria.arquivada })}>
+            <button type="button" disabled={salvando} onClick={() => gravar({ arquivada: !categoria.arquivada })}>
               {categoria.arquivada ? 'Desarquivar' : 'Arquivar'}
             </button>
           )}
-          <button type="button" onClick={aoFechar}>Cancelar</button>
           <button className="principal" disabled={salvando}>Salvar</button>
         </div>
       </form>

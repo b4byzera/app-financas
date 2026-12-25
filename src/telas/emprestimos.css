@@ -1,8 +1,0 @@
-.devido { margin: 0 0 1rem; }
-.devido strong { font-size: 1.25rem; white-space: nowrap; }
-.pago { margin: 0; }
-.lista-parcelas { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
-.lista-parcelas li { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0.25rem 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--linha); }
-.lista-parcelas strong, .lista-parcelas .pago { grid-column: 1 / -1; }
-.lista-parcelas input { padding: 0 0.5rem; }
-form .devido { margin: 0; }

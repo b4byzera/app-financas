@@ -6,7 +6,7 @@ import { Janela } from '../Janela'
 import type { Opcoes } from '../lancamentos'
 import { explicarErro, supabase } from '../supabase'
 import { useCarregar } from '../useCarregar'
-import './emprestimos.css'
+import { CampoValor } from './FormularioLancamento'
 
 type Props = { opcoes: Opcoes; aoFechar: () => void; aoSalvar: () => void }
 /** Parcela como está no formulário: o valor é o texto digitado e id nulo é parcela nova. */
@@ -36,13 +36,12 @@ export function FormularioEmprestimo({ id, opcoes, aoFechar, aoSalvar }: Props &
     <Janela titulo={id ? 'Editar empréstimo' : 'Novo empréstimo'} aoFechar={fechar}>
       {pronto ? (
         <Formulario emprestimo={dados?.emprestimo ?? null} salvas={dados?.parcelas ?? []} opcoes={opcoes}
-          aoFechar={fechar} aoSalvar={aoSalvar} aoReabrir={() => setReabriu(true)} />
+          aoSalvar={aoSalvar} aoReabrir={() => setReabriu(true)} />
       ) : (
-        <>
+        <div className="corpo">
           {erro ? <p className="erro" role="alert">{erro} <button onClick={recarregar}>Tentar de novo</button></p>
             : <p className="carregando">Carregando…</p>}
-          <div className="acoes"><button type="button" onClick={fechar}>Fechar</button></div>
-        </>
+        </div>
       )}
     </Janela>
   )
@@ -63,7 +62,7 @@ function refazer(parcelas: Rascunho[], total: number, quantas: number, primeira:
   return [...mantidas, ...novas.slice(i).map((n) => ({ ...n, id: null, pago_em: null }))]
 }
 
-function Formulario({ emprestimo, salvas, opcoes, aoFechar, aoSalvar, aoReabrir }: Props & {
+function Formulario({ emprestimo, salvas, opcoes, aoSalvar, aoReabrir }: Omit<Props, 'aoFechar'> & {
   emprestimo: Emprestimo | null; salvas: Parcela[]; aoReabrir: () => void
 }) {
   const [sentido, setSentido] = useState(emprestimo?.sentido ?? 'pedi')
@@ -144,18 +143,19 @@ function Formulario({ emprestimo, salvas, opcoes, aoFechar, aoSalvar, aoReabrir 
 
   return (
     <form onSubmit={enviar}>
-      <div className="tipos" role="radiogroup" aria-label="Tipo">
-        <label><input type="radio" name="sentido" checked={sentido === 'pedi'} onChange={() => setSentido('pedi')} />Pedi emprestado</label>
-        <label><input type="radio" name="sentido" checked={sentido === 'emprestei'} onChange={() => setSentido('emprestei')} />Emprestei</label>
+      <div className="azul janela-valor">
+        <div className="escolha" role="radiogroup" aria-label="Tipo">
+          <label><input type="radio" name="sentido" checked={sentido === 'pedi'} onChange={() => setSentido('pedi')} />Peguei</label>
+          <label><input type="radio" name="sentido" checked={sentido === 'emprestei'} onChange={() => setSentido('emprestei')} />Emprestei</label>
+        </div>
+        <CampoValor rotulo="Valor emprestado" value={valor} onChange={(e) => mudarValor(e.target.value)} required autoFocus={!emprestimo} />
       </div>
+      <div className="corpo">
       <label>
         {sentido === 'pedi' ? 'De quem' : 'Para quem'}
-        <input name="pessoa" defaultValue={emprestimo?.pessoa} maxLength={60} required autoFocus />
+        <input name="pessoa" defaultValue={emprestimo?.pessoa} maxLength={60} autoComplete="off" required />
       </label>
-      <label>
-        Valor emprestado (R$)
-        <input inputMode="decimal" value={valor} onChange={(e) => mudarValor(e.target.value)} placeholder="0,00" required />
-      </label>
+      <div className="dois">
       <label>
         Dia do empréstimo
         <input name="data" type="date" defaultValue={emprestimo?.data ?? hoje()} required />
@@ -167,8 +167,10 @@ function Formulario({ emprestimo, salvas, opcoes, aoFechar, aoSalvar, aoReabrir 
           <option value="">Não mudar o saldo de hoje</option>
         </select>
       </label>
+      </div>
+      <div className="dois">
       <label>
-        Quantidade de parcelas
+        Parcelas
         <input type="number" inputMode="numeric" min={1} max={99} value={quantas} onChange={(e) => mudarQuantas(e.target.value)} required />
       </label>
       {primeiraAberta >= 0 && (
@@ -177,6 +179,7 @@ function Formulario({ emprestimo, salvas, opcoes, aoFechar, aoSalvar, aoReabrir 
           <input type="date" value={primeira} onChange={(e) => mudarPrimeira(e.target.value)} required />
         </label>
       )}
+      </div>
       {simples ? (
         <label>
           Valor a pagar (R$)
@@ -216,13 +219,13 @@ function Formulario({ emprestimo, salvas, opcoes, aoFechar, aoSalvar, aoReabrir 
       {erro && <p className="erro" role="alert">{erro}</p>}
       <div className="acoes">
         {emprestimo && (
-          <button type="button" className="discreto" disabled={salvando}
+          <button type="button" disabled={salvando}
             onClick={() => confirmando ? gravar(supabase.from('emprestimos').delete().eq('id', emprestimo.id), aoSalvar) : setConfirmando(true)}>
-            {confirmando ? 'Confirmar: apagar de vez' : 'Apagar'}
+            {confirmando ? 'Apagar mesmo?' : 'Apagar'}
           </button>
         )}
-        <button type="button" onClick={aoFechar}>Cancelar</button>
         <button className="principal" disabled={salvando}>Salvar</button>
+      </div>
       </div>
     </form>
   )
@@ -247,7 +250,7 @@ export function PagarParcela({ parcela, opcoes, aoFechar, aoSalvar }: Props & { 
 
   return (
     <Janela titulo={pedi ? 'Pagar empréstimo' : 'Receber empréstimo'} aoFechar={aoFechar}>
-      <form onSubmit={enviar}>
+      <form className="corpo" onSubmit={enviar}>
         <p className="pago">
           {pedi ? `Você paga ${formatarReais(parcela.valor)} a ${parcela.pessoa}` : `${parcela.pessoa} paga ${formatarReais(parcela.valor)} a você`}{qual}.
         </p>
@@ -264,7 +267,6 @@ export function PagarParcela({ parcela, opcoes, aoFechar, aoSalvar }: Props & { 
         </label>
         {erro && <p className="erro" role="alert">{erro}</p>}
         <div className="acoes">
-          <button type="button" onClick={aoFechar}>Cancelar</button>
           <button className="principal" disabled={salvando || contas.length === 0}>{pedi ? 'Marcar como pago' : 'Marcar como recebido'}</button>
         </div>
       </form>

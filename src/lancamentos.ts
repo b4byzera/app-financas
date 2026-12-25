@@ -16,7 +16,7 @@ export type Item = Lancamento | Transferencia
 export type Opcao = { id: string; nome: string; arquivada: boolean }
 export type OpcaoCategoria = Opcao & { tipo: TipoLancamento; cor: string | null }
 export type Opcoes = { contas: Opcao[]; categorias: OpcaoCategoria[] }
-export type Filtro = { busca: string; conta: string; categoria: string }
+export type Filtro = { busca: string; tipo?: TipoLancamento | ''; conta: string; categoria: string }
 
 export const SEM_CATEGORIA = 'nenhuma'
 
@@ -59,19 +59,20 @@ export async function buscarPendentes(ate: string): Promise<Lancamento[]> {
   return data.map(comoLancamento)
 }
 
-export async function marcarPago(id: string) {
-  const { error } = await supabase.from('lancamentos').update({ pago: true }).eq('id', id)
+export async function marcarPago(id: string, pago = true) {
+  const { error } = await supabase.from('lancamentos').update({ pago }).eq('id', id)
   if (error) throw error
 }
 
 const simples = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
-export function filtrar(itens: Item[], { busca, conta, categoria }: Filtro, { contas, categorias }: Opcoes) {
+export function filtrar(itens: Item[], { busca, tipo, conta, categoria }: Filtro, { contas, categorias }: Opcoes) {
   const nomes = new Map([...contas, ...categorias].map((o) => [o.id, o.nome]))
   const nome = (id: string | null) => (id && nomes.get(id)) ?? ''
   const procurado = simples(busca.trim())
   return itens.filter((i) => {
     const doItem = i.especie === 'lancamento' ? [i.conta_id] : [i.conta_origem_id, i.conta_destino_id]
+    if (tipo && (i.especie !== 'lancamento' || i.tipo !== tipo)) return false
     if (conta && !doItem.includes(conta)) return false
     if (categoria && (i.especie !== 'lancamento' || (i.categoria_id ?? SEM_CATEGORIA) !== categoria)) return false
     const texto = i.especie === 'lancamento'

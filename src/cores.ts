@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react'
+
 const luz = (cor: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => {
     const c = parseInt(cor.slice(i, i + 2), 16) / 255
@@ -10,20 +12,45 @@ export const contraste = (a: string, b: string) => {
   return (maior + 0.05) / (menor + 0.05)
 }
 
+const TINTA = '#0E1840'
 /** Texto branco ou escuro, o que der para ler melhor sobre a cor. */
 export const textoSobre = (fundo: string) =>
-  contraste('#ffffff', fundo) >= contraste('#14293a', fundo) ? '#ffffff' : '#14293a'
+  contraste('#FFFFFF', fundo) >= contraste(TINTA, fundo) ? '#FFFFFF' : TINTA
 
-/** Toda entrada é verde. Por isso o verde não aparece entre as cores das despesas. */
-export const VERDE_ENTRADA = '#3B7F5C'
+/** Fundo claro do card e o texto sobre ele; cor forte do ícone e da fatia da pizza, e o texto sobre ela. */
+export type Tom = { fundo: string; texto: string; forte: string; textoForte: string }
+
+/** Toda entrada é verde. Por isso o verde não aparece entre as cores das saídas. */
+export const TOM_ENTRADA: Tom = { fundo: '#65CE7C', texto: '#00351A', forte: '#007E42', textoForte: '#FFFFFF' }
+export const VERDE_ENTRADA = TOM_ENTRADA.forte
 
 /** Dinheiro que ainda vou devolver. O que vão devolver para mim é entrada, então é verde. */
-export const COR_EMPRESTIMO = '#17405E'
+export const TOM_DIVIDA: Tom = { fundo: TINTA, texto: '#FFFFFF', forte: '#FFFFFF', textoForte: TINTA }
 
-export const corDoLancamento = (tipo: 'despesa' | 'receita', corDaCategoria?: string | null) =>
-  tipo === 'receita' ? VERDE_ENTRADA : corDaCategoria ?? undefined
+/** Transferência entre as próprias contas: não é entrada nem saída. */
+export const TOM_NEUTRO: Tom = { fundo: '#EDF1FF', texto: TINTA, forte: '#D9E1FF', textoForte: TINTA }
 
-export const CORES_DESPESA = [
-  ['#1F6F9F', 'Azul'], ['#7B4F9D', 'Roxo'], ['#C2463A', 'Vermelho'], ['#D99A1C', 'Amarelo'],
-  ['#A8642A', 'Marrom'], ['#B03A78', 'Rosa'], ['#66757F', 'Cinza'],
+/** O banco guarda só a cor forte; o resto do card sai desta tabela. */
+export const TONS_SAIDA: (Tom & { nome: string })[] = [
+  { nome: 'Roxo', fundo: '#D5BEFB', texto: '#3D1278', forte: '#6527B6', textoForte: '#FFFFFF' },
+  { nome: 'Amarelo', fundo: '#FDEA94', texto: '#4F3500', forte: '#D2800C', textoForte: '#231300' },
+  { nome: 'Azul', fundo: '#B0E8FF', texto: '#003F61', forte: '#0E9CE3', textoForte: '#001A2B' },
+  { nome: 'Vermelho', fundo: '#FEB9BC', texto: '#6B0A08', forte: '#E21409', textoForte: '#FFFFFF' },
+  { nome: 'Rosa', fundo: '#FFEAEF', texto: '#75184F', forte: '#E05EA9', textoForte: '#2B0018' },
+  { nome: 'Marrom', fundo: '#F8D5B3', texto: '#432500', forte: '#683B00', textoForte: '#FFFFFF' },
+  { nome: 'Cinza', fundo: '#C7CDD7', texto: '#2A3146', forte: '#575F7B', textoForte: '#FFFFFF' },
 ]
+const [ROXO, AMARELO, AZUL, VERMELHO, ROSA, MARROM, CINZA] = TONS_SAIDA
+// Cores do primeiro layout, que podem estar gravadas em categorias já criadas
+const antigas: Record<string, Tom> = {
+  '#1F6F9F': AZUL, '#7B4F9D': ROXO, '#C2463A': VERMELHO, '#D99A1C': AMARELO, '#A8642A': MARROM, '#B03A78': ROSA, '#66757F': CINZA,
+}
+
+export function tomDoLancamento(tipo: 'despesa' | 'receita', cor?: string | null): Tom {
+  if (tipo === 'receita') return TOM_ENTRADA
+  if (!cor) return CINZA
+  return TONS_SAIDA.find((t) => t.forte === cor) ?? antigas[cor]
+    ?? { fundo: cor, texto: textoSobre(cor), forte: textoSobre(cor), textoForte: cor }
+}
+
+export const pintar = (t: Tom) => ({ '--c': t.fundo, '--s': t.texto, '--f': t.forte, '--sf': t.textoForte }) as CSSProperties

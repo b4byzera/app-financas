@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { explicarErro, supabase } from '../supabase'
 import { formatarReais, lerReais, paraCampo, somar } from '../dinheiro'
+import { ouvirMudancas } from '../avisos'
+import { Icone, type NomeIcone } from '../Icone'
 import { Janela } from '../Janela'
+import { Topo } from './partes'
 
 const tipos = { corrente: 'Conta corrente', poupanca: 'Poupança', dinheiro: 'Dinheiro', investimento: 'Investimento' }
 type Tipo = keyof typeof tipos
+const icones: Record<Tipo, NomeIcone> = { corrente: 'conta', poupanca: 'poupanca', dinheiro: 'carteira', investimento: 'extras' }
 type Conta = { id: string; nome: string; tipo: Tipo; saldo_inicial: number; arquivada: boolean; saldo: number }
 
 export function Contas() {
@@ -24,17 +28,16 @@ export function Contas() {
     setErro('')
   }, [])
 
-  useEffect(() => { void carregar() }, [carregar])
+  useEffect(() => { void carregar(); return ouvirMudancas(carregar) }, [carregar])
 
   const ativas = contas?.filter((c) => !c.arquivada) ?? []
   const arquivadas = contas?.filter((c) => c.arquivada) ?? []
 
   return (
     <>
-      <header className="topo">
-        <h1>Contas</h1>
-        <button className="principal" onClick={() => setEditando('nova')}>Nova conta</button>
-      </header>
+      <Topo titulo="Contas" voltar>
+        <button className="principal" onClick={() => setEditando('nova')}><Icone nome="mais" tamanho={20} />Nova<span className="sr"> conta</span></button>
+      </Topo>
       {erro && <p className="erro" role="alert">{erro} <button onClick={carregar}>Tentar de novo</button></p>}
       {!contas && !erro && <p className="carregando">Carregando…</p>}
       {contas && ativas.length === 0 && (
@@ -43,8 +46,7 @@ export function Contas() {
       {ativas.length > 0 && (
         <>
           <p className="total">
-            <span>Você tem</span>
-            <strong>{formatarReais(somar(ativas.map((c) => c.saldo)))}</strong>
+            Saldo total <strong className="num">{formatarReais(somar(ativas.map((c) => c.saldo)))}</strong>
           </p>
           <Lista contas={ativas} aoAbrir={setEditando} />
         </>
@@ -68,13 +70,13 @@ export function Contas() {
 
 function Lista({ contas, aoAbrir }: { contas: Conta[]; aoAbrir: (c: Conta) => void }) {
   return (
-    <ul className="cedulas">
+    <ul className="lista">
       {contas.map((c) => (
         <li key={c.id}>
-          <button className={`cedula ${c.tipo}`} onClick={() => aoAbrir(c)}>
-            <span className="nome">{c.nome}</span>
-            <span className="tipo">{tipos[c.tipo]}</span>
-            <span className="saldo">{formatarReais(c.saldo)}</span>
+          <button onClick={() => aoAbrir(c)}>
+            <Icone nome={icones[c.tipo]} tamanho={30} />
+            <span><strong>{c.nome}</strong>{tipos[c.tipo]}</span>
+            <span className="num">{formatarReais(c.saldo)}</span>
           </button>
         </li>
       ))}
@@ -108,7 +110,7 @@ function Formulario({ conta, aoFechar, aoSalvar }: { conta: Conta | null; aoFech
 
   return (
     <Janela titulo={conta ? 'Editar conta' : 'Nova conta'} aoFechar={aoFechar}>
-      <form onSubmit={enviar}>
+      <form className="corpo" onSubmit={enviar}>
         <label>
           Nome
           <input name="nome" defaultValue={conta?.nome} maxLength={60} required autoFocus />
@@ -127,11 +129,10 @@ function Formulario({ conta, aoFechar, aoSalvar }: { conta: Conta | null; aoFech
         {erro && <p className="erro" role="alert">{erro}</p>}
         <div className="acoes">
           {conta && (
-            <button type="button" className="discreto" disabled={salvando} onClick={() => gravar({ arquivada: !conta.arquivada })}>
+            <button type="button" disabled={salvando} onClick={() => gravar({ arquivada: !conta.arquivada })}>
               {conta.arquivada ? 'Desarquivar' : 'Arquivar'}
             </button>
           )}
-          <button type="button" onClick={aoFechar}>Cancelar</button>
           <button className="principal" disabled={salvando}>Salvar</button>
         </div>
       </form>

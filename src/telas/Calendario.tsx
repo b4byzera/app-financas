@@ -1,56 +1,51 @@
-import { diasDoMes, mesDe, nomeDoDia, nomeDoMes } from '../datas'
-import './calendario.css'
+import { diaDaSemana, diasDoMes, mesDe, numeroDoDia } from '../datas'
+import { pintar } from '../cores'
+import { Icone } from '../Icone'
+import type { Opcoes } from '../lancamentos'
+import { retrato, venceEm, type Vencimento } from './partes'
 
-export type Marca = { dia: string; cor: string; atrasado?: boolean }
-const semana = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
-const FAIXAS = 3
+const semana = [['Dom', 'ingo'], ['Seg', 'unda'], ['Ter', 'ça'], ['Qua', 'rta'], ['Qui', 'nta'], ['Sex', 'ta'], ['Sáb', 'ado']]
+const numero = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const inteiro = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 })
+/** O valor que cabe na casa do celular: 99,90, depois 1.650, depois 12 mil. */
+const curto = (v: number) => (v >= 10_000 ? `${inteiro.format(v / 1000)} mil` : v >= 1000 || v % 1 === 0 ? inteiro.format(v) : numero.format(v))
 
-/** Sempre o mês atual. O dia com vencimento é preenchido com a cor de cada item. */
-export function Calendario({ hoje, marcas, escolhido, aoEscolher }: {
-  hoje: string; marcas: Marca[]; escolhido: string | null; aoEscolher: (dia: string | null) => void
+/** Sempre o mês atual. Cada vencimento em aberto aparece dentro da casa do seu dia. */
+export function Calendario({ hoje, vencimentos, opcoes, escolhido, aoEscolher }: {
+  hoje: string; vencimentos: Vencimento[]; opcoes: Opcoes; escolhido: string | null; aoEscolher: (dia: string) => void
 }) {
   const { vazias, dias } = diasDoMes(mesDe(hoje))
   return (
-    <section className="calendario" aria-label="Calendário de vencimentos">
-      <h2>{nomeDoMes(mesDe(hoje))}</h2>
-      <div className="semanas">
-        {semana.map((d) => <span key={d} aria-hidden="true">{d}</span>)}
+    <>
+      <div className="semana azul" aria-hidden="true">{semana.map(([a, b]) => <span key={a}>{a}<i>{b}</i></span>)}</div>
+      <div className="casas">
         {dias.map((dia, i) => {
-          const doDia = marcas.filter((m) => m.dia === dia)
-          const ehHoje = dia === hoje
-          const atrasado = doDia.some((m) => m.atrasado)
-          const mais = doDia.length - FAIXAS
-          const props = {
-            className: ehHoje ? 'hoje' : undefined,
-            style: i === 0 ? { gridColumnStart: vazias + 1 } : undefined,
-            'aria-current': ehHoje ? 'date' as const : undefined,
-          }
-          const numero = (
-            <>
-              <span className="numero">{i + 1}</span>
-              {ehHoje && <span className="rotulo">hoje</span>}
-            </>
-          )
-          if (doDia.length === 0) return <span key={dia} {...props}>{numero}</span>
-          const quantos = `${doDia.length} ${doDia.length === 1 ? 'vencimento' : 'vencimentos'}`
+          const doDia = vencimentos.filter((v) => venceEm(v) === dia)
+          const visiveis = doDia.length > 2 ? 1 : 2
+          const atrasado = doDia.length > 0 && dia < hoje
+          const classe = ['casa', dia === hoje && 'azul', dia < hoje && 'passado', dia === escolhido && 'escolhida'].filter(Boolean).join(' ')
           return (
-            <button type="button" key={dia} {...props} aria-pressed={escolhido === dia}
-              aria-label={`${nomeDoDia(dia)}${ehHoje ? ', hoje' : ''}: ${quantos}${atrasado ? ', em atraso' : ''}`}
-              onClick={() => aoEscolher(escolhido === dia ? null : dia)}>
-              <span className="faixas-do-dia" aria-hidden="true">
-                {doDia.slice(0, FAIXAS).map((m, n) => <i key={n} style={{ background: m.cor }} />)}
-              </span>
-              {numero}
-              {(atrasado || mais > 0) && (
-                <span className="avisos">
-                  {atrasado && <b className="alerta">!</b>}
-                  {mais > 0 && <b>+{mais}</b>}
-                </span>
-              )}
+            <button key={dia} className={classe} style={i === 0 ? { gridColumnStart: vazias + 1 } : undefined}
+              aria-current={dia === hoje ? 'date' : undefined} onClick={() => aoEscolher(dia)}
+              aria-label={`${numeroDoDia(dia)}, ${diaDaSemana(dia)}${dia === hoje ? ', hoje' : ''}. ${doDia.length
+                ? doDia.map((v) => { const r = retrato(v, opcoes); return `${r.titulo}, ${r.valor}` }).join('; ') + (atrasado ? '. Atrasado' : '')
+                : 'Nada vence'}`}>
+              <span className="num">{i + 1}{atrasado && <Icone nome="alerta" tamanho={16} />}</span>
+              {doDia.slice(0, visiveis).map((v) => {
+                const { tom, titulo, entra } = retrato(v, opcoes)
+                return (
+                  <span className="marca" key={v.id} style={pintar(tom)}>
+                    <span className="nome">{titulo}</span>
+                    <span className="largo">{entra ? '+' : '−'}{numero.format(v.valor)}</span>
+                    <span className="curto">{entra && '+'}{curto(v.valor)}</span>
+                  </span>
+                )
+              })}
+              {doDia.length > visiveis && <span className="mais">mais {doDia.length - visiveis}</span>}
             </button>
           )
         })}
       </div>
-    </section>
+    </>
   )
 }

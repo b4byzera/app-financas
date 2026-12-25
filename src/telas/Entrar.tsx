@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { diaDaSemana, hoje, mesDe, nomeCurtoDoMes, numeroDoDia } from '../datas'
 import { explicarErro, supabase } from '../supabase'
 
 export function Entrar() {
@@ -20,9 +21,13 @@ export function Entrar() {
 
   return (
     <main className="entrar">
-      <div className="faixas" aria-hidden="true"><i /><i /><i /><i /><i /></div>
+      <div className="azul" aria-hidden="true">
+        <p className="num">{nomeCurtoDoMes(mesDe(hoje()))}</p>
+        <p className="gigante">{numeroDoDia(hoje())}</p>
+        <p className="dia-semana">{diaDaSemana(hoje())}</p>
+      </div>
       <form onSubmit={entrar}>
-        <h1>Finanças</h1>
+        <h1>Entrar</h1>
         <label>
           E-mail
           <input name="email" type="email" autoComplete="username" required autoFocus />
