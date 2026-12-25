@@ -1,4 +1,5 @@
 import { diaCurto, nomeDoMes, somarMeses } from '../datas'
+import { textoSobre, VERDE_ENTRADA } from '../cores'
 import { formatarReais } from '../dinheiro'
 import type { Item, Opcoes } from '../lancamentos'
 
@@ -33,7 +34,6 @@ export function Linha({ item, opcoes, hoje, comData, ocupado, aoAbrir, aoPagar }
     return (
       <li className="linha">
         <button onClick={() => aoAbrir(item)}>
-          <i aria-hidden="true" />
           <span className="descricao">Transferência</span>
           <span className="detalhe">{conta(item.conta_origem_id)} para {conta(item.conta_destino_id)}</span>
           <span className="valor">{formatarReais(item.valor)}</span>
@@ -43,14 +43,14 @@ export function Linha({ item, opcoes, hoje, comData, ocupado, aoAbrir, aoPagar }
   }
   const categoria = opcoes.categorias.find((c) => c.id === item.categoria_id)
   const receita = item.tipo === 'receita'
-  const detalhe = [comData && diaCurto(item.data), categoria?.nome ?? 'Sem categoria', conta(item.conta_id)]
+  const cor = receita ? VERDE_ENTRADA : categoria?.cor ?? undefined
   return (
-    <li className="linha">
+    <li className="linha" style={cor ? { background: cor, color: textoSobre(cor) } : undefined}>
       <button onClick={() => aoAbrir(item)}>
-        <i aria-hidden="true" style={{ background: categoria?.cor ?? undefined }} />
         <span className="descricao">{item.descricao}</span>
-        <span className="detalhe">{detalhe.filter(Boolean).join(', ')}</span>
-        <span className={receita ? 'valor entra' : 'valor'}>{receita ? '+' : '-'}{formatarReais(item.valor)}</span>
+        <span className="categoria">{categoria?.nome ?? 'Sem categoria'}</span>
+        <span className="detalhe">{comData && `${diaCurto(item.data)}, `}{conta(item.conta_id)}</span>
+        <span className="valor">{receita ? '+' : '-'}{formatarReais(item.valor)}</span>
       </button>
       {!item.pago && (
         <div className="pendente">

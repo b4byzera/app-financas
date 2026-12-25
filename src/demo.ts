@@ -16,10 +16,10 @@ function criar(): Banco {
   const carteira = conta('Carteira', 'dinheiro', 120)
   const reserva = conta('Reserva', 'poupanca', 6000)
   const [moradia, mercado, restaurantes, transporte, saude, lazer] = [
-    ['Moradia', '#1F6F9F'], ['Mercado', '#3B7F5C'], ['Restaurantes', '#C2463A'], ['Transporte', '#D99A1C'], ['Saúde', '#7B4F9D'], ['Lazer', '#A8642A'],
+    ['Moradia', '#1F6F9F'], ['Mercado', '#B03A78'], ['Restaurantes', '#C2463A'], ['Transporte', '#D99A1C'], ['Saúde', '#7B4F9D'], ['Lazer', '#A8642A'],
   ].map(([nome, cor]) => cat(nome, 'despesa', cor))
   const salario = cat('Salário', 'receita', '#3B7F5C')
-  const extras = cat('Outras receitas', 'receita', '#66757F')
+  const extras = cat('Outras receitas', 'receita', '#3B7F5C')
 
   const lancamentos: Linha[] = []
   const transferencias: Linha[] = []
