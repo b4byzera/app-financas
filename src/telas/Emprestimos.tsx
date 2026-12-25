@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { pintar, TOM_DIVIDA, TOM_ENTRADA } from '../cores'
 import { hoje, mesAbreviado, numeroDoDia } from '../datas'
-import { formatarReais, somar } from '../dinheiro'
+import { formatarReais, letrasDe, somar } from '../dinheiro'
 import { buscarParcelas, type Parcela } from '../emprestimos'
 import { Icone } from '../Icone'
 import { buscarOpcoes } from '../lancamentos'
@@ -44,8 +44,8 @@ export function Emprestimos() {
       {dados && (
         <>
           <dl className="placar">
-            <div style={pintar(TOM_DIVIDA)}><dt>Você deve</dt><dd className="num">{falta('pedi')}</dd></div>
-            <div style={pintar(TOM_ENTRADA)}><dt>Devem a você</dt><dd className="num">{falta('emprestei')}</dd></div>
+            <div style={pintar(TOM_DIVIDA)}><dt>Você deve</dt><dd className="num" style={letrasDe(falta('pedi'))}>{falta('pedi')}</dd></div>
+            <div style={pintar(TOM_ENTRADA)}><dt>Devem a você</dt><dd className="num" style={letrasDe(falta('emprestei'))}>{falta('emprestei')}</dd></div>
           </dl>
           <div className="colunas">
             <section><h2>Peguei emprestado</h2>{do_('pedi').length ? lista(do_('pedi')) : <p className="vazio">Você não deve a ninguém.</p>}</section>
@@ -81,7 +81,7 @@ function Emprestimo({ parcelas, aoAbrir, aoPagar }: { parcelas: Parcela[]; aoAbr
             <li key={p.id} className={p.pago_em ? 'parcela paga' : pedi ? 'parcela escuro' : 'parcela'}>
               <span className="num">{numeroDoDia(p.vence_em)}</span>
               <span>{mesAbreviado(p.vence_em)}{outroAno && ` de ${p.vence_em.slice(0, 4)}`}</span>
-              <strong>{formatarReais(p.valor)}</strong>
+              <strong className="valor" style={letrasDe(formatarReais(p.valor))}>{formatarReais(p.valor)}</strong>
               <span>{total > 1 ? `${p.numero} de ${total}` : 'À vista'}</span>
               {atrasada && <strong className="atraso">Atrasada</strong>}
               {p.pago_em

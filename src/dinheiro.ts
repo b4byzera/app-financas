@@ -1,6 +1,9 @@
 const reais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
-export const formatarReais = (valor: number) => reais.format(valor)
+export const formatarReais = (valor: number) => reais.format(valor).replace('-', '−')
+
+/** Número de letras do valor, para o CSS diminuir a letra até ele caber inteiro. */
+export const letrasDe = (texto: string) => ({ '--letras': texto.length }) as React.CSSProperties
 
 /** Lê um valor digitado no formato brasileiro. Devolve null se não for um valor válido. */
 export function lerReais(texto: string): number | null {

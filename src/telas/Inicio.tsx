@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from 'react'
 import { avisar, dadosMudaram } from '../avisos'
 import { diaCurto, diaDaSemana, hoje, mesDe, nomeCurtoDoMes, numeroDoDia, somarDias } from '../datas'
-import { formatarReais, somar } from '../dinheiro'
+import { formatarReais, letrasDe, somar } from '../dinheiro'
 import { buscarParcelasAbertas, type Parcela } from '../emprestimos'
 import { Icone } from '../Icone'
 import { Janela } from '../Janela'
@@ -12,7 +12,7 @@ import { useCarregar } from '../useCarregar'
 import { Calendario } from './Calendario'
 import { FormularioEmprestimo, PagarParcela } from './FormularioEmprestimo'
 import { FormularioLancamento } from './FormularioLancamento'
-import { Card, Folha, Mes, venceEm, type Vencimento } from './partes'
+import { Card, comSinal, Folha, Mes, venceEm, type Vencimento } from './partes'
 import { Pizza } from './Pizza'
 
 const telaLarga = matchMedia('(min-width: 1000px)')
@@ -117,10 +117,10 @@ export function Inicio({ mes, aoMudarMes, aoCriar }: Props) {
           <header className="capa azul">
             <h1 tabIndex={-1}><span className="sr">Início, </span>{nomeDoMes} <small>{diaDaSemana(agora)}</small></h1>
             <span className="gigante" aria-label={`Dia ${numeroDoDia(agora)}`}>{numeroDoDia(agora)}</span>
-            <p className="saldo">Saldo total <strong className="num" style={{ '--letras': formatarReais(g.total).length } as object}>{formatarReais(g.total)}</strong></p>
+            <p className="saldo">Saldo total <strong className="num" style={letrasDe(formatarReais(g.total))}>{formatarReais(g.total)}</strong></p>
             <dl className="fluxo">
-              <div className="entrou"><dt>Entradas</dt><dd className="num">+{formatarReais(entrou)}</dd></div>
-              <div><dt>Saídas</dt><dd className="num">−{formatarReais(saiu)}</dd></div>
+              <div className="entrou"><dt>Entradas</dt><dd className="num" style={letrasDe(comSinal(true, entrou))}>{comSinal(true, entrou)}</dd></div>
+              <div><dt>Saídas</dt><dd className="num" style={letrasDe(comSinal(false, saiu))}>{comSinal(false, saiu)}</dd></div>
             </dl>
           </header>
           {avisos}

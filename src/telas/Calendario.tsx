@@ -8,7 +8,7 @@ const semana = [['Dom', 'ingo'], ['Seg', 'unda'], ['Ter', 'ça'], ['Qua', 'rta']
 const numero = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const inteiro = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 })
 /** O valor que cabe na casa do celular: 99,90, depois 1.650, depois 12 mil. */
-const curto = (v: number) => (v >= 10_000 ? `${inteiro.format(v / 1000)} mil` : v >= 1000 || v % 1 === 0 ? inteiro.format(v) : numero.format(v))
+const curto = (v: number) => (v >= 1e6 ? `${inteiro.format(v / 1e6)} mi` : v >= 10_000 ? `${inteiro.format(v / 1000)} mil` : v >= 1000 || v % 1 === 0 ? inteiro.format(v) : numero.format(v))
 
 /** Sempre o mês atual. Cada vencimento em aberto aparece dentro da casa do seu dia. */
 export function Calendario({ hoje, vencimentos, opcoes, escolhido, aoEscolher }: {

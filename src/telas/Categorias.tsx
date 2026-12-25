@@ -117,7 +117,13 @@ function Formulario({ alvo, aoFechar, aoSalvar }: { alvo: Categoria | Tipo; aoFe
     const { error } = categoria
       ? await supabase.from('categorias').update(dados).eq('id', categoria.id)
       : await supabase.from('categorias').insert({ ...dados, tipo })
+    // Lançamento sem descrição leva o nome da categoria: ao trocar o nome, ele acompanha
+    const trocouNome = !error && categoria && dados.nome && dados.nome !== categoria.nome
+    const acerto = trocouNome
+      ? await supabase.from('lancamentos').update({ descricao: dados.nome }).eq('categoria_id', categoria.id).eq('descricao', categoria.nome)
+      : null
     setSalvando(false)
+    if (acerto?.error) return setErro(explicarErro(acerto.error))
     if (error) setErro(explicarErro(error))
     else aoSalvar()
   }

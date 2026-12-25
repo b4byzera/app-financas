@@ -80,6 +80,7 @@ function Formulario({ emprestimo, salvas, opcoes, aoSalvar, aoReabrir }: Omit<Pr
   const pagas = parcelas.filter((p) => p.pago_em).length
   const primeiraAberta = parcelas.findIndex((p) => !p.pago_em)
   const primeira = parcelas[primeiraAberta]?.vence_em ?? ''
+  const diferenca = somar([totalDe(parcelas), -(lerReais(valor) ?? totalDe(parcelas))])
   const simples = parcelas.length === 1 && pagas === 0
 
   function mudarValor(texto: string) {
@@ -193,7 +194,7 @@ function Formulario({ emprestimo, salvas, opcoes, aoSalvar, aoReabrir }: Omit<Pr
                 <strong>Parcela {i + 1}</strong>
                 {p.pago_em ? (
                   <p className="pago">
-                    {formatarReais(lerReais(p.valor) ?? 0)}, pago em {diaCurto(p.pago_em)}.{' '}
+                    {formatarReais(lerReais(p.valor) ?? 0)}, pago em {diaCurto(p.pago_em)}{p.pago_em.slice(0, 4) !== hoje().slice(0, 4) && `/${p.pago_em.slice(0, 4)}`}.{' '}
                     <button type="button" disabled={salvando} aria-label={`Voltar parcela ${i + 1} para em aberto`} onClick={() => reabrir(i)}>
                       Voltar para em aberto
                     </button>
@@ -210,6 +211,7 @@ function Formulario({ emprestimo, salvas, opcoes, aoSalvar, aoReabrir }: Omit<Pr
             ))}
           </ol>
           <p className="devido">Total a pagar <strong>{formatarReais(totalDe(parcelas))}</strong></p>
+          {diferenca !== 0 && <p>{formatarReais(Math.abs(diferenca))} {diferenca > 0 ? 'a mais' : 'a menos'} que o valor emprestado.</p>}
         </>
       )}
       <label>
@@ -263,7 +265,7 @@ export function PagarParcela({ parcela, opcoes, aoFechar, aoSalvar }: Props & { 
         {contas.length === 0 && <p>Cadastre uma conta em Ajustes para registrar o pagamento.</p>}
         <label>
           Data
-          <input name="pago_em" type="date" defaultValue={hoje()} required />
+          <input name="pago_em" type="date" defaultValue={hoje()} min={dados?.emprestimo.data} required />
         </label>
         {erro && <p className="erro" role="alert">{erro}</p>}
         <div className="acoes">

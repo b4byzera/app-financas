@@ -31,11 +31,15 @@ describe('montarFatias', () => {
 })
 
 describe('posicionar', () => {
-  it('centra as entradas à esquerda e fecha a volta', () => {
+  it('centra a maior à esquerda e fecha a volta', () => {
     const postas = posicionar([fatia('e', 50, true), fatia('x', 30), fatia('y', 15), fatia('z', 5)])
     expect(postas.map((f) => f.chave)).toEqual(['e', 'z', 'x', 'y'])
     expect((postas[0].inicio + postas[0].fim) / 2).toBeCloseTo(0.75)
     expect(postas.at(-1)!.fim - postas[0].inicio).toBeCloseTo(1)
+  })
+  it('sem entradas, a maior saída fica à esquerda', () => {
+    const [maior] = posicionar([fatia('x', 60), fatia('y', 40)])
+    expect([maior.chave, (maior.inicio + maior.fim) / 2]).toEqual(['x', 0.75])
   })
   it('aceita lista vazia', () => expect(posicionar([])).toEqual([]))
 })

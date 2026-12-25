@@ -30,18 +30,18 @@ export function montarFatias(
 export type FatiaPosta = Fatia & { inicio: number; fim: number }
 
 /**
- * Lugar de cada fatia na volta (0 a 1, a partir do alto, no sentido do relógio).
- * As entradas ficam à esquerda e as saídas à direita, de frente para os nomes. As maiores
- * saídas vão para o meio e as menores para as pontas, assim as linhas até os nomes não se cruzam.
+ * Lugar de cada fatia, em voltas a partir do alto, no sentido do relógio.
+ * A maior de todas fica centrada à esquerda e as outras vêm depois dela, de frente para os nomes.
+ * Entre essas, as maiores vão para o meio e as menores para as pontas, assim as linhas não se cruzam.
  */
 export function posicionar(fatias: Fatia[]): FatiaPosta[] {
+  if (fatias.length === 0) return []
   const total = fatias.reduce((soma, f) => soma + f.valor, 0)
-  const entradas = fatias.filter((f) => f.entrada)
-  const saidas: Fatia[] = []
-  fatias.filter((f) => !f.entrada).forEach((f, i) => (i % 2 ? saidas.push(f) : saidas.unshift(f)))
-  const parteEntradas = entradas.reduce((soma, f) => soma + f.valor, 0) / total
-  let fim = entradas.length ? 0.75 - parteEntradas / 2 : 0
-  return [...entradas, ...saidas].map((f) => {
+  const [maior, ...demais] = [...fatias].sort((a, b) => b.valor - a.valor)
+  const outras: Fatia[] = []
+  demais.forEach((f, i) => (i % 2 ? outras.push(f) : outras.unshift(f)))
+  let fim = 0.75 - maior.valor / total / 2
+  return [maior, ...outras].map((f) => {
     const inicio = fim
     fim += f.valor / total
     return { ...f, inicio, fim }
