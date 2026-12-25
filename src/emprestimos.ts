@@ -42,10 +42,6 @@ export async function buscarParcelas(): Promise<Parcela[]> {
     .sort((a, b) => a.vence_em.localeCompare(b.vence_em) || a.pessoa.localeCompare(b.pessoa) || a.numero - b.numero)
 }
 
-export async function buscarParcelasAbertas(ate: string): Promise<Parcela[]> {
-  return (await buscarParcelas()).filter((p) => !p.pago_em && p.vence_em <= ate)
-}
-
 export async function buscarEmprestimo(id: string): Promise<{ emprestimo: Emprestimo; parcelas: Parcela[] }> {
   const [emprestimos, parcelas] = await Promise.all([
     supabase.from('emprestimos').select(CAMPOS_EMPRESTIMO).eq('id', id),

@@ -104,7 +104,10 @@ function Formulario({ conta, aoFechar, aoSalvar }: { conta: Conta | null; aoFech
     const nome = String(campos.get('nome')).trim()
     const saldo_inicial = lerReais(String(campos.get('saldo')))
     if (!nome) return setErro('Dê um nome para a conta.')
-    if (saldo_inicial === null) return setErro('Escreva o saldo como 1.234,56.')
+    if (saldo_inicial === null) {
+      evento.currentTarget.querySelector<HTMLElement>('[name=saldo]')!.focus()
+      return setErro('Escreva o saldo como 1.234,56.')
+    }
     void gravar({ nome, tipo: campos.get('tipo') as Tipo, saldo_inicial })
   }
 
@@ -113,7 +116,7 @@ function Formulario({ conta, aoFechar, aoSalvar }: { conta: Conta | null; aoFech
       <form className="corpo" onSubmit={enviar}>
         <label>
           Nome
-          <input name="nome" defaultValue={conta?.nome} maxLength={60} required autoFocus />
+          <input name="nome" defaultValue={conta?.nome} maxLength={60} required data-foco />
         </label>
         <label>
           Tipo

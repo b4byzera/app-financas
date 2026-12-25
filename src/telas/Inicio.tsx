@@ -2,7 +2,7 @@ import { useState, useSyncExternalStore } from 'react'
 import { avisar, dadosMudaram } from '../avisos'
 import { diaCurto, diaDaSemana, hoje, mesDe, nomeCurtoDoMes, numeroDoDia, somarDias } from '../datas'
 import { formatarReais, letrasDe, somar } from '../dinheiro'
-import { buscarParcelasAbertas, type Parcela } from '../emprestimos'
+import { buscarParcelas, type Parcela } from '../emprestimos'
 import { Icone } from '../Icone'
 import { Janela } from '../Janela'
 import { buscarMes, buscarOpcoes, buscarPendentes, gastosPorCategoria, marcarPago, resumir, type Item, type Opcoes } from '../lancamentos'
@@ -12,7 +12,7 @@ import { useCarregar } from '../useCarregar'
 import { Calendario } from './Calendario'
 import { FormularioEmprestimo, PagarParcela } from './FormularioEmprestimo'
 import { FormularioLancamento } from './FormularioLancamento'
-import { Card, comSinal, Folha, Mes, venceEm, type Vencimento } from './partes'
+import { Card, comSinal, focarTitulo, Folha, Mes, venceEm, type Vencimento } from './partes'
 import { Pizza } from './Pizza'
 
 const telaLarga = matchMedia('(min-width: 1000px)')
@@ -25,14 +25,16 @@ async function buscarGeral() {
   // 30 dias à frente sempre alcançam o fim do mês atual, que o calendário mostra inteiro
   const ate = somarDias(hoje(), 30)
   const [opcoes, lancamentos, parcelas, atual, saldos] = await Promise.all([
-    buscarOpcoes(), buscarPendentes(ate), buscarParcelasAbertas(ate), buscarMes(mesDe(hoje())),
+    buscarOpcoes(), buscarPendentes(ate), buscarParcelas(), buscarMes(mesDe(hoje())),
     supabase.from('saldos_contas').select('conta_id, saldo'),
   ])
   if (saldos.error) throw saldos.error
   const ativas = new Set(opcoes.contas.filter((c) => !c.arquivada).map((c) => c.id))
   const total = somar(saldos.data.filter((s) => ativas.has(s.conta_id)).map((s) => Number(s.saldo)))
-  const vencimentos = [...lancamentos, ...parcelas].sort((a, b) => venceEm(a).localeCompare(venceEm(b)))
-  return { opcoes, vencimentos, atual, total }
+  const vencimentos = [...lancamentos, ...parcelas.filter((p) => !p.pago_em && p.vence_em <= ate)].sort((a, b) => venceEm(a).localeCompare(venceEm(b)))
+  // No calendário, a parcela já paga continua no dia dela, com um sinal de feito
+  const pagas = parcelas.filter((p) => p.pago_em && mesDe(p.vence_em) === mesDe(hoje()))
+  return { opcoes, vencimentos, pagas, atual, total }
 }
 
 const porDia = (itens: Vencimento[]) => {
@@ -62,6 +64,7 @@ export function Inicio({ mes, aoMudarMes, aoCriar }: Props) {
   async function pagar(v: Vencimento) {
     if (!larga) setDia(null)
     if (v.especie === 'parcela') return setPagando(v)
+    focarTitulo()
     setOcupado(true)
     try {
       await marcarPago(v.id)
@@ -93,8 +96,8 @@ export function Inicio({ mes, aoMudarMes, aoCriar }: Props) {
     .filter((v) => mesDe(venceEm(v)) === mesDe(agora) && (v.especie === 'parcela' ? v.sentido === 'pedi' : v.tipo === 'despesa'))
     .map((v) => v.valor))
   const folhaDoDia = (d: string) => (
-    <FolhaDoDia dia={d} opcoes={g.opcoes} vencimentos={g.vencimentos} atual={g.atual} ocupado={ocupado}
-      aoAbrir={abrir} aoPagar={pagar} aoFechar={larga ? undefined : () => setDia(null)} aoVoltar={larga && d !== agora ? () => setDia(null) : undefined} />
+    <FolhaDoDia dia={d} opcoes={g.opcoes} vencimentos={g.vencimentos} atual={[...g.atual, ...g.pagas]} ocupado={ocupado}
+      aoAbrir={abrir} aoPagar={pagar} aoFechar={larga ? undefined : () => setDia(null)} aoVoltar={larga && d !== agora ? () => { setDia(null); document.querySelector<HTMLElement>('.casa.azul')?.focus() } : undefined} />
   )
   const proximos = (
     <section className="secao">
@@ -132,7 +135,7 @@ export function Inicio({ mes, aoMudarMes, aoCriar }: Props) {
               <h2>{nomeDoMes}</h2>
               <span>{faltaPagar > 0 ? <>Falta pagar <strong>{formatarReais(faltaPagar)}</strong> neste mês</> : 'Nada a pagar neste mês'}</span>
             </div>
-            <Calendario hoje={agora} vencimentos={g.vencimentos} opcoes={g.opcoes} escolhido={larga ? dia ?? agora : null} aoEscolher={setDia} />
+            <Calendario hoje={agora} vencimentos={g.vencimentos} pagas={g.pagas} opcoes={g.opcoes} escolhido={larga ? dia ?? agora : null} aoEscolher={setDia} />
           </section>
           <section className="secao" aria-label="Entradas e saídas do mês">
             <Mes mes={mes} aoMudar={aoMudarMes}><small>Entradas e saídas</small></Mes>
@@ -160,11 +163,11 @@ export function Inicio({ mes, aoMudarMes, aoCriar }: Props) {
 }
 
 function FolhaDoDia({ dia, opcoes, vencimentos, atual, ocupado, aoAbrir, aoPagar, aoFechar, aoVoltar }: {
-  dia: string; opcoes: Opcoes; vencimentos: Vencimento[]; atual: Item[]; ocupado: boolean
+  dia: string; opcoes: Opcoes; vencimentos: Vencimento[]; atual: (Item | Parcela)[]; ocupado: boolean
   aoAbrir: (i: Item | Parcela) => void; aoPagar: (v: Vencimento) => void; aoFechar?: () => void; aoVoltar?: () => void
 }) {
   const vencem = vencimentos.filter((v) => venceEm(v) === dia)
-  const feitos = atual.filter((i) => i.data === dia && (i.especie === 'transferencia' || i.pago))
+  const feitos = atual.filter((i) => (i.especie === 'parcela' ? i.vence_em === dia : i.data === dia && (i.especie === 'transferencia' || i.pago)))
   const proximo = vencimentos.find((v) => venceEm(v) > dia)
   return (
     <>

@@ -50,14 +50,16 @@ function Desenho({ largura, fatias, parte, fala }: { largura: number; fatias: Fa
     <svg viewBox={`0 0 ${largura} ${altura}`} role="img" aria-label={fala}>
       {fatias.map((f) => <path key={f.chave} d={caminho(f, { cx, cy, raio })} fill={f.tom.forte} stroke="#fff" strokeWidth={2} strokeLinejoin="round" />)}
       {fatias.filter(cabe).map((f) => {
-        const [px, py] = f.fim - f.inicio > 0.9 ? [cx, cy] : em(meio(f), raio * 0.46)
-        const valor = formatarReais(f.valor)
+        const [px, py] = f.fim - f.inicio > 0.99999 ? [cx, cy] : em(meio(f), raio * 0.46)
+        // No celular o R$ fica em uma linha própria, para o número continuar grande
+        const valor = folgado ? formatarReais(f.valor) : formatarReais(f.valor).replace(/^R\$\s/, '')
         const corpo = Math.min(folgado ? 22 : 17, (raio * 0.9) / (valor.length * 0.72))
         return (
           <g key={f.chave} textAnchor="middle" fill={f.tom.textoForte}>
-            <text x={px} y={py - 8} className="dentro">{cortar(f.nome, 14)}</text>
-            <text x={px} y={py + 14} style={{ font: `400 ${corpo}px var(--numeros)` }}>{valor}</text>
-            <text x={px} y={py + 34}>{parte(f.valor)}</text>
+            <text x={px} y={py - (folgado ? 8 : 9)} className="dentro">{cortar(f.nome, 14)}</text>
+            {!folgado && <text x={px} y={py + 9}>R$</text>}
+            <text x={px} y={py + (folgado ? 14 : 28)} style={{ font: `400 ${corpo}px var(--numeros)` }}>{valor}</text>
+            <text x={px} y={py + (folgado ? 34 : 46)}>{parte(f.valor)}</text>
           </g>
         )
       })}

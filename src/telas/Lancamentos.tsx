@@ -7,7 +7,7 @@ import { agruparPorDia, buscarMes, buscarOpcoes, filtrar, marcarPago, SEM_CATEGO
 import { explicarErro } from '../supabase'
 import { useCarregar } from '../useCarregar'
 import { FormularioLancamento } from './FormularioLancamento'
-import { Card, Folha, Mes, Topo } from './partes'
+import { Card, focarTitulo, Folha, Mes, Topo } from './partes'
 
 const semFiltro: Filtro = { busca: '', tipo: '', conta: '', categoria: '' }
 const mostrar = [['', 'Tudo'], ['receita', 'Entradas'], ['despesa', 'Saídas']] as const
@@ -24,6 +24,7 @@ export function Lancamentos({ mes, aoMudarMes, aoCriar }: { mes: string; aoMudar
 
   async function pagar(item: Item) {
     if (item.especie !== 'lancamento') return
+    focarTitulo()
     setOcupado(true)
     try {
       await marcarPago(item.id)
@@ -57,11 +58,11 @@ export function Lancamentos({ mes, aoMudarMes, aoCriar }: { mes: string; aoMudar
         {opcoes.dados && (
           <div className="dois">
             <select aria-label="Filtrar por conta" value={filtro.conta} onChange={(e) => setFiltro({ ...filtro, conta: e.target.value })}>
-              <option value="">Todas as contas</option>
+              <option value="">Contas</option>
               {opcoes.dados.contas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
             </select>
             <select aria-label="Filtrar por categoria" value={filtro.categoria} onChange={(e) => setFiltro({ ...filtro, categoria: e.target.value })}>
-              <option value="">Todas as categorias</option>
+              <option value="">Categorias</option>
               {(['despesa', 'receita'] as const).filter((t) => !filtro.tipo || filtro.tipo === t).map((t) => (
                 <optgroup key={t} label={t === 'despesa' ? 'Saídas' : 'Entradas'}>
                   {opcoes.dados!.categorias.filter((c) => c.tipo === t).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}

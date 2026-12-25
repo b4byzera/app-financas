@@ -120,8 +120,9 @@ function Formulario({ emprestimo, salvas, opcoes, aoSalvar, aoReabrir }: Omit<Pr
     const campos = new FormData(evento.currentTarget)
     const campo = (nome: string) => String(campos.get(nome) ?? '').trim()
     const emprestado = lerReais(valor)
-    if (!campo('pessoa')) return setErro('Escreva o nome da pessoa.')
-    if (emprestado === null || emprestado <= 0) return setErro('Escreva um valor maior que zero, como 1.234,56.')
+    const focar = (seletor: string, qual = 0) => evento.currentTarget.querySelectorAll<HTMLElement>(seletor)[qual]?.focus()
+    if (!campo('pessoa')) { focar('[name=pessoa]'); return setErro('Escreva o nome da pessoa.') }
+    if (emprestado === null || emprestado <= 0) { focar('.campo-valor input'); return setErro('Escreva um valor maior que zero, como 1.234,56.') }
     if (Number(quantas) < pagas) return setErro(`Este empréstimo já tem ${pagas} ${pagas === 1 ? 'parcela paga' : 'parcelas pagas'}. Escolha uma quantidade igual ou maior.`)
     if (Number(quantas) !== parcelas.length) return setErro('Escolha de 1 a 99 parcelas.')
     const lista: { id: string | null; valor: number; vence_em: string }[] = []
@@ -149,7 +150,7 @@ function Formulario({ emprestimo, salvas, opcoes, aoSalvar, aoReabrir }: Omit<Pr
           <label><input type="radio" name="sentido" checked={sentido === 'pedi'} onChange={() => setSentido('pedi')} />Peguei</label>
           <label><input type="radio" name="sentido" checked={sentido === 'emprestei'} onChange={() => setSentido('emprestei')} />Emprestei</label>
         </div>
-        <CampoValor rotulo="Valor emprestado" value={valor} onChange={(e) => mudarValor(e.target.value)} required autoFocus={!emprestimo} />
+        <CampoValor rotulo="Valor emprestado" value={valor} onChange={(e) => mudarValor(e.target.value)} required data-foco={!emprestimo} />
       </div>
       <div className="corpo">
       <label>
@@ -195,8 +196,8 @@ function Formulario({ emprestimo, salvas, opcoes, aoSalvar, aoReabrir }: Omit<Pr
                 {p.pago_em ? (
                   <p className="pago">
                     {formatarReais(lerReais(p.valor) ?? 0)}, pago em {diaCurto(p.pago_em)}{p.pago_em.slice(0, 4) !== hoje().slice(0, 4) && `/${p.pago_em.slice(0, 4)}`}.{' '}
-                    <button type="button" disabled={salvando} aria-label={`Voltar parcela ${i + 1} para em aberto`} onClick={() => reabrir(i)}>
-                      Voltar para em aberto
+                    <button type="button" disabled={salvando} aria-label={`Desfazer pagamento da parcela ${i + 1}`} onClick={() => reabrir(i)}>
+                      Desfazer pagamento
                     </button>
                   </p>
                 ) : (

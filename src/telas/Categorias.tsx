@@ -142,7 +142,7 @@ function Formulario({ alvo, aoFechar, aoSalvar }: { alvo: Categoria | Tipo; aoFe
       <form className="corpo" onSubmit={enviar}>
         <label>
           Nome
-          <input name="nome" defaultValue={categoria?.nome} maxLength={40} required autoFocus />
+          <input name="nome" defaultValue={categoria?.nome} maxLength={40} required data-foco />
         </label>
         {tipo === 'despesa' && <fieldset className="categorias">
           <legend>Cor dos cards</legend>

@@ -1,6 +1,7 @@
 import { diaDaSemana, diasDoMes, mesDe, numeroDoDia } from '../datas'
 import { pintar } from '../cores'
 import { Icone } from '../Icone'
+import type { Parcela } from '../emprestimos'
 import type { Opcoes } from '../lancamentos'
 import { retrato, venceEm, type Vencimento } from './partes'
 
@@ -11,8 +12,8 @@ const inteiro = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 })
 const curto = (v: number) => (v >= 1e6 ? `${inteiro.format(v / 1e6)} mi` : v >= 10_000 ? `${inteiro.format(v / 1000)} mil` : v >= 1000 || v % 1 === 0 ? inteiro.format(v) : numero.format(v))
 
 /** Sempre o mês atual. Cada vencimento em aberto aparece dentro da casa do seu dia. */
-export function Calendario({ hoje, vencimentos, opcoes, escolhido, aoEscolher }: {
-  hoje: string; vencimentos: Vencimento[]; opcoes: Opcoes; escolhido: string | null; aoEscolher: (dia: string) => void
+export function Calendario({ hoje, vencimentos, pagas, opcoes, escolhido, aoEscolher }: {
+  hoje: string; vencimentos: Vencimento[]; pagas: Parcela[]; opcoes: Opcoes; escolhido: string | null; aoEscolher: (dia: string) => void
 }) {
   const { vazias, dias } = diasDoMes(mesDe(hoje))
   return (
@@ -21,6 +22,7 @@ export function Calendario({ hoje, vencimentos, opcoes, escolhido, aoEscolher }:
       <div className="casas">
         {dias.map((dia, i) => {
           const doDia = vencimentos.filter((v) => venceEm(v) === dia)
+          const feitas = pagas.filter((p) => p.vence_em === dia)
           const visiveis = doDia.length > 2 ? 1 : 2
           const atrasado = doDia.length > 0 && dia < hoje
           const classe = ['casa', dia === hoje && 'azul', dia < hoje && 'passado', dia === escolhido && 'escolhida'].filter(Boolean).join(' ')
@@ -29,7 +31,7 @@ export function Calendario({ hoje, vencimentos, opcoes, escolhido, aoEscolher }:
               aria-current={dia === hoje ? 'date' : undefined} onClick={() => aoEscolher(dia)}
               aria-label={`${numeroDoDia(dia)}, ${diaDaSemana(dia)}${dia === hoje ? ', hoje' : ''}. ${doDia.length
                 ? doDia.map((v) => { const r = retrato(v, opcoes); return `${r.titulo}, ${r.valor}` }).join('; ') + (atrasado ? '. Atrasado' : '')
-                : 'Nada vence'}`}>
+                : 'Nada vence'}${feitas.map((p) => `. ${p.pessoa}, ${p.sentido === 'pedi' ? 'pago' : 'recebido'}`).join('')}`}>
               <span className="num">{i + 1}{atrasado && <Icone nome="alerta" tamanho={16} />}</span>
               {doDia.slice(0, visiveis).map((v) => {
                 const { tom, titulo, entra } = retrato(v, opcoes)
@@ -41,6 +43,9 @@ export function Calendario({ hoje, vencimentos, opcoes, escolhido, aoEscolher }:
                   </span>
                 )
               })}
+              {doDia.length < 2 && feitas.slice(0, 1).map((p) => (
+                <span className="marca feito" key={p.id}><Icone nome="certo" tamanho={16} /><span className="nome">{p.pessoa}</span></span>
+              ))}
               {doDia.length > visiveis && <span className="mais">mais {doDia.length - visiveis}</span>}
             </button>
           )

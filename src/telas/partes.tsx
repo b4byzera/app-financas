@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { diaDaSemana, diasEntre, mesAbreviado, nomeCurtoDoMes, numeroDoDia, somarMeses } from '../datas'
 import { pintar, TOM_DIVIDA, TOM_ENTRADA, TOM_NEUTRO, tomDoLancamento } from '../cores'
-import { formatarReais } from '../dinheiro'
+import { formatarReais, letrasDe } from '../dinheiro'
 import type { Parcela } from '../emprestimos'
 import { Icone, iconeDaCategoria, type NomeIcone } from '../Icone'
 import type { Item, Lancamento, Opcoes } from '../lancamentos'
@@ -25,6 +25,9 @@ export function Mes({ mes, aoMudar, children }: { mes: string; aoMudar: (mes: st
     </div>
   )
 }
+
+/** Quando o botão usado some da tela, o foco do teclado vai para o título em vez de se perder. */
+export const focarTitulo = () => document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true })
 
 export const comSinal = (entra: boolean, valor: number) => (entra ? '+' : '−') + formatarReais(valor)
 
@@ -68,7 +71,7 @@ export function Card<T extends Item | Parcela>({ item, opcoes, hoje, ocupado, ao
   const atraso = pago ? 0 : diasEntre(data, hoje)
   return (
     <li className={tom === TOM_DIVIDA ? 'card escuro' : 'card'} style={pintar(tom)}>
-      <button className="abre" onClick={() => aoAbrir(item)}>
+      <button className="abre" style={letrasDe(valor)} onClick={() => aoAbrir(item)}>
         <span className="selo"><Icone nome={icone} /></span>
         <span className="texto">
           <span className="titulo">{titulo}</span>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Icone } from './Icone'
 
 /** Sobe do rodapé no celular e fica no centro no computador. Com capa, o conteúdo desenha o próprio título. */
@@ -6,9 +6,11 @@ export function Janela({ titulo, capa, aoFechar, children }: {
   titulo: string; capa?: boolean; aoFechar: () => void; children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  // useLayoutEffect fecha antes de a janela sair da página, e o foco volta para o botão que a abriu
+  useLayoutEffect(() => {
     const janela = ref.current!
     janela.showModal()
+    janela.querySelector<HTMLElement>('[data-foco=true]')?.focus()
     return () => janela.close()
   }, [])
   return (

@@ -26,6 +26,6 @@ export function explicarErro(erro: ErroDoBanco): string {
   if (erro.code === 'weak_password') return 'Senha fraca. Use pelo menos 8 caracteres, com letras e números.'
   if (erro.code === 'same_password') return 'A nova senha precisa ser diferente da atual.'
   if (erro.code === '23505') return 'Já existe um item com esse nome. Escolha outro.'
-  if (/fetch|network/i.test(erro.message ?? '')) return 'Sem conexão com o banco. Confira sua internet e tente de novo.'
+  if (/fetch|network/i.test(erro.message ?? '')) return 'Sem internet. Confira sua conexão e tente de novo.'
   return 'Não foi possível concluir. Tente de novo em instantes.'
 }

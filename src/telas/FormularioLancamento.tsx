@@ -84,7 +84,7 @@ export function FormularioLancamento({ item, opcoes, aoFechar, aoSalvar }: Props
 
   const tipos: Tipo[] = transferencia ? [] : lancamento ? ['despesa', 'receita'] : ['despesa', 'receita', 'transferencia']
   const titulo = transferencia ? 'Editar transferência' : item ? 'Editar lançamento' : 'Novo lançamento'
-  const mensagem = (campo: string) => erro?.campo === campo && <p className="erro" role="alert"><Icone nome="alerta" tamanho={20} />{erro.texto}</p>
+  const mensagem = (campo: string) => erro?.campo === campo && <p className="erro com-icone" id={`erro-${campo}`} role="alert"><Icone nome="alerta" tamanho={20} />{erro.texto}</p>
   return (
     <Janela titulo={titulo} aoFechar={aoFechar}>
       <form onSubmit={enviar}>
@@ -99,12 +99,12 @@ export function FormularioLancamento({ item, opcoes, aoFechar, aoSalvar }: Props
               ))}
             </div>
           )}
-          <CampoValor name="valor" defaultValue={item ? paraCampo(item.valor) : ''} autoFocus={!item} />
+          <CampoValor name="valor" defaultValue={item ? paraCampo(item.valor) : ''} data-foco={!item} aria-invalid={erro?.campo === 'valor'} aria-describedby="erro-valor" />
           {mensagem('valor')}
         </div>
         <div className="corpo">
           {tipo !== 'transferencia' && (categorias.length > 0 ? (
-            <fieldset className="categorias">
+            <fieldset className="categorias" aria-describedby="erro-categoria">
               <legend>Categoria</legend>
               {categorias.map((c) => (
                 <label key={c.id} style={pintar(tomDoLancamento(c.tipo, c.cor))}>
