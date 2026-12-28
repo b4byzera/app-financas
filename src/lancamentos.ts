@@ -1,6 +1,7 @@
 import type { Cartao, Fatura } from './cartoes'
 import { somar } from './dinheiro'
 import { mesDe, somarMeses } from './datas'
+import type { FormaGravada } from './formas'
 import { supabase } from './supabase'
 
 export type TipoLancamento = 'despesa' | 'receita'
@@ -9,7 +10,7 @@ export type Lancamento = {
   pago: boolean; categoria_id: string | null; conta_id: string | null; comercio: string | null; observacao: string | null
   /** No lugar da conta, quando é compra no cartão. */
   fatura_id: string | null; compra_parcelada_id: string | null; parcela: number | null; parcelas?: number
-  recorrencia_id: string | null; criado_em: string
+  recorrencia_id: string | null; forma: FormaGravada | null; criado_em: string
 }
 export type Transferencia = {
   especie: 'transferencia'; id: string; conta_origem_id: string; conta_destino_id: string
@@ -17,13 +18,15 @@ export type Transferencia = {
 }
 export type Item = Lancamento | Transferencia
 export type Opcao = { id: string; nome: string; arquivada: boolean }
+export type TipoConta = 'corrente' | 'poupanca' | 'dinheiro' | 'investimento'
+export type OpcaoConta = Opcao & { tipo: TipoConta }
 export type OpcaoCategoria = Opcao & { tipo: TipoLancamento; cor: string | null }
-export type Opcoes = { contas: Opcao[]; categorias: OpcaoCategoria[]; cartoes: Cartao[]; faturas: Fatura[] }
+export type Opcoes = { contas: OpcaoConta[]; categorias: OpcaoCategoria[]; cartoes: Cartao[]; faturas: Fatura[] }
 export type Filtro = { busca: string; tipo?: TipoLancamento | ''; conta: string; categoria: string }
 
 export const SEM_CATEGORIA = 'nenhuma'
 
-const CAMPOS = 'id, tipo, descricao, valor, data, pago, categoria_id, conta_id, comercio, observacao, fatura_id, compra_parcelada_id, parcela, recorrencia_id, criado_em'
+const CAMPOS = 'id, tipo, descricao, valor, data, pago, categoria_id, conta_id, comercio, observacao, fatura_id, compra_parcelada_id, parcela, recorrencia_id, forma, criado_em'
 
 /** Converte as linhas do banco e completa o "2 de 10" das compras parceladas. */
 async function comoLancamentos(linhas: object[]): Promise<Lancamento[]> {
@@ -37,7 +40,7 @@ async function comoLancamentos(linhas: object[]): Promise<Lancamento[]> {
 
 export async function buscarOpcoes(): Promise<Opcoes> {
   const [contas, categorias, cartoes, faturas] = await Promise.all([
-    supabase.from('contas').select('id, nome, arquivada').order('nome'),
+    supabase.from('contas').select('id, nome, tipo, arquivada').order('nome'),
     supabase.from('categorias').select('id, nome, tipo, cor, arquivada').order('nome'),
     supabase.from('cartoes').select('id, nome, limite, dia_fechamento, dia_vencimento, arquivado').order('nome'),
     supabase.from('totais_faturas').select('fatura_id, cartao_id, mes, fecha_em, vence_em, total, pago, em_aberto').order('vence_em'),
@@ -48,7 +51,7 @@ export async function buscarOpcoes(): Promise<Opcoes> {
   if (faturas.error) throw faturas.error
   const nomes = new Map(cartoes.data.map((c) => [c.id, c.nome as string]))
   return {
-    contas: contas.data,
+    contas: contas.data as OpcaoConta[],
     categorias: categorias.data as OpcaoCategoria[],
     cartoes: cartoes.data.map((c) => ({ ...c, limite: c.limite === null ? null : Number(c.limite) })) as Cartao[],
     faturas: faturas.data.map((f): Fatura => {

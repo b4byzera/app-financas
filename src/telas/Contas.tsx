@@ -3,11 +3,12 @@ import { explicarErro, supabase } from '../supabase'
 import { formatarReais, lerReais, paraCampo, somar } from '../dinheiro'
 import { ouvirMudancas } from '../avisos'
 import { Icone, type NomeIcone } from '../Icone'
+import type { TipoConta } from '../lancamentos'
 import { Janela } from '../Janela'
 import { Topo } from './partes'
 
-const tipos = { corrente: 'Conta corrente', poupanca: 'Poupança', dinheiro: 'Dinheiro', investimento: 'Investimento' }
-type Tipo = keyof typeof tipos
+type Tipo = TipoConta
+const tipos: Record<Tipo, string> = { corrente: 'Conta corrente', poupanca: 'Poupança', dinheiro: 'Dinheiro', investimento: 'Investimento' }
 const icones: Record<Tipo, NomeIcone> = { corrente: 'conta', poupanca: 'poupanca', dinheiro: 'carteira', investimento: 'extras' }
 type Conta = { id: string; nome: string; tipo: Tipo; saldo_inicial: number; arquivada: boolean; saldo: number }
 

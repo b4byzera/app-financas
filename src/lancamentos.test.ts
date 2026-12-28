@@ -3,7 +3,7 @@ import { diasDoMes, nomeDoMes, somarDias, somarMeses } from './datas'
 import { agruparPorDia, filtrar, gastosPorCategoria, resumir, SEM_CATEGORIA, type Item, type Lancamento } from './lancamentos'
 
 const l = (dados: Partial<Lancamento>): Lancamento => ({
-  fatura_id: null, compra_parcelada_id: null, parcela: null, recorrencia_id: null, especie: 'lancamento', id: 'x', tipo: 'despesa', descricao: 'Pão', valor: 10, data: '2026-12-05', pago: true,
+  fatura_id: null, compra_parcelada_id: null, parcela: null, recorrencia_id: null, forma: null, especie: 'lancamento', id: 'x', tipo: 'despesa', descricao: 'Pão', valor: 10, data: '2026-12-05', pago: true,
   categoria_id: null, conta_id: 'c1', comercio: null, observacao: null, criado_em: '', ...dados,
 })
 const itens: Item[] = [
@@ -15,7 +15,7 @@ const itens: Item[] = [
   { especie: 'transferencia', id: '6', conta_origem_id: 'c1', conta_destino_id: 'c2', valor: 300, data: '2026-12-04', criado_em: '' },
 ]
 const opcoes = {
-  contas: [{ id: 'c1', nome: 'Banco', arquivada: false }, { id: 'c2', nome: 'Poupança', arquivada: false }],
+  contas: [{ id: 'c1', nome: 'Banco', arquivada: false, tipo: 'corrente' as const }, { id: 'c2', nome: 'Poupança', arquivada: false, tipo: 'poupanca' as const }],
   categorias: [{ id: 'm', nome: 'Mercado', arquivada: false, tipo: 'despesa' as const, cor: null }],
   cartoes: [{ id: 'k1', nome: 'Cartão azul', limite: null, dia_fechamento: 25, dia_vencimento: 5, arquivado: false }],
   faturas: [{

@@ -1,4 +1,5 @@
 import { diaNoMes, mesDe, somarMeses } from './datas'
+import { somar } from './dinheiro'
 
 export type Cartao = {
   id: string; nome: string; limite: number | null; dia_fechamento: number; dia_vencimento: number; arquivado: boolean
@@ -15,6 +16,10 @@ export const datasDaFatura = (mes: string, { dia_fechamento, dia_vencimento }: D
   fecha_em: diaNoMes(dia_fechamento < dia_vencimento ? mes : somarMeses(mes, -1), dia_fechamento),
   vence_em: diaNoMes(mes, dia_vencimento),
 })
+
+/** O que ainda não foi pago nas faturas, com as parcelas que vêm pela frente. */
+export const usadoDoCartao = (cartao_id: string, faturas: Fatura[]) =>
+  somar(faturas.filter((f) => f.cartao_id === cartao_id && f.em_aberto > 0).map((f) => f.em_aberto))
 
 /** Em que fatura a compra entra. No dia do fechamento ela já vai para a seguinte. */
 export function mesDaFatura(data: string, cartao: Dias) {

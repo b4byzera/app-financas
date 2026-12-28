@@ -20,6 +20,7 @@ import { Entrar } from './telas/Entrar'
 import { Contas } from './telas/Contas'
 import { Categorias } from './telas/Categorias'
 import { Cartoes } from './telas/Cartoes'
+import { Dinheiro } from './telas/Dinheiro'
 import { Orcamento } from './telas/Orcamento'
 import { TodoMes } from './telas/TodoMes'
 import { Perfil } from './telas/Perfil'
@@ -28,7 +29,7 @@ const menu: [NomeIcone, string][] = [
   ['inicio', 'Início'], ['lancamentos', 'Lançamentos'], ['emprestimos', 'Empréstimos'], ['ajustes', 'Mais'],
 ]
 const principais = menu.map(([id]) => id as string)
-const telas = [...principais, 'todo-mes', 'cartoes', 'orcamento', 'contas', 'categorias', 'perfil']
+const telas = [...principais, 'todo-mes', 'dinheiro', 'cartoes', 'orcamento', 'contas', 'categorias', 'perfil']
 
 const telaDoEndereco = () => {
   const nome = location.hash.replace(/^#\/?/, '')
@@ -97,6 +98,7 @@ export function App() {
         {tela === 'emprestimos' && <Emprestimos />}
         {tela === 'ajustes' && <Ajustes />}
         {tela === 'todo-mes' && <TodoMes />}
+        {tela === 'dinheiro' && <Dinheiro />}
         {tela === 'cartoes' && <Cartoes />}
         {tela === 'orcamento' && <Orcamento mes={mes} aoMudarMes={setMes} />}
         {tela === 'contas' && <Contas />}

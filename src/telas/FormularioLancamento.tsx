@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { pintar, tomDoLancamento } from '../cores'
-import { datasDaFatura, mesDaFatura, type Cartao } from '../cartoes'
+import { datasDaFatura, mesDaFatura, usadoDoCartao, type Cartao } from '../cartoes'
 import { diaCurto, hoje, mesNaFrase } from '../datas'
 import { formatarReais, lerReais, paraCampo } from '../dinheiro'
 import { gerarParcelas } from '../emprestimos'
+import { formaDe, formasDe, nomesDasFormas, type Forma } from '../formas'
 import { Icone, iconeDaCategoria } from '../Icone'
 import { Janela } from '../Janela'
 import type { Item, Opcao, OpcaoCategoria, Opcoes, TipoLancamento } from '../lancamentos'
@@ -54,7 +55,7 @@ function Formulario({ item, compra, opcoes, aoFechar, aoSalvar }: Props & { comp
   // Sem escolha da pessoa, a data decide: o que é para o futuro nasce pendente
   const [pagoEscolhido, setPago] = useState<boolean | null>(lancamento?.pago ?? null)
   const pago = pagoEscolhido ?? data <= hoje()
-  const [erro, setErro] = useState<{ campo: 'valor' | 'categoria' | 'geral'; texto: string } | null>(null)
+  const [erro, setErro] = useState<{ campo: 'valor' | 'categoria' | 'forma' | 'geral'; texto: string } | null>(null)
   const { erro: erroAoGravar, salvando, gravar } = useGravar()
   // O valor novo de uma conta que se repete pode ir para outros meses, se a pessoa quiser
   const repete = lancamento?.recorrencia_id ?? null
@@ -68,9 +69,13 @@ function Formulario({ item, compra, opcoes, aoFechar, aoSalvar }: Props & { comp
   const cartaoAtual = opcoes.faturas.find((f) => f.id === lancamento?.fatura_id)?.cartao_id
   const cartoes = tipo === 'despesa' ? opcoes.cartoes.filter((c) => !c.arquivado || c.id === cartaoAtual) : []
   const [origem, setOrigem] = useState(lancamento?.conta_id ?? cartaoAtual ?? '')
-  // Com mais de uma conta, a pessoa escolhe: assim o lançamento não vai para o banco errado sem ela ver
-  const conta = contas.find((c) => c.id === origem) ?? (contas.length + cartoes.length === 1 ? contas[0] : undefined)
-  const cartao = cartoes.find((c) => c.id === origem)
+  // Lançamento antigo pode não ter forma. Aí valem todas as contas
+  const [forma, setForma] = useState<Forma | null>(lancamento ? formaDe(lancamento, opcoes.contas) : null)
+  const contasDaForma = forma === 'cartao' ? [] : contas.filter((c) => !forma || (c.tipo === 'dinheiro') === (forma === 'dinheiro'))
+  // Com mais de uma opção, a pessoa escolhe: assim o lançamento não vai para o banco errado sem ela ver
+  const escolher = <T extends { id: string }>(lista: T[]) => lista.find((c) => c.id === origem) ?? (lista.length === 1 ? lista[0] : undefined)
+  const conta = escolher(contasDaForma)
+  const cartao = forma === 'cartao' ? escolher(cartoes) : undefined
   const tabela = tipo === 'transferencia' ? 'transferencias' : 'lancamentos'
 
   if (contas.length === 0) {
@@ -120,6 +125,12 @@ function Formulario({ item, compra, opcoes, aoFechar, aoSalvar }: Props & { comp
         formulario.querySelector<HTMLElement>('[name=categoria]')!.focus()
         return setErro({ campo: 'categoria', texto: 'Escolha uma categoria.' })
       }
+      if (!forma && !lancamento) {
+        formulario.querySelector<HTMLElement>('[name=forma]')!.focus()
+        return setErro({ campo: 'forma', texto: 'Escolha a forma de pagamento.' })
+      }
+      if (forma === 'cartao' && !cartao) return setErro({ campo: 'geral', texto: 'Cadastre o cartão antes, em Mais.' })
+      if (!cartao && !conta && forma !== 'dinheiro') return setErro({ campo: 'geral', texto: 'Cadastre a conta do banco antes, em Mais.' })
       const comercio = campo('comercio') || null
       const salvo = { nome: nomes[tipo], valor, data }
       const comuns = { valor, data, descricao: campo('descricao') || automatica(comercio, categoria), categoria_id: categoria, comercio, observacao: campo('observacao') || null }
@@ -129,10 +140,17 @@ function Formulario({ item, compra, opcoes, aoFechar, aoSalvar }: Props & { comp
         setErro(null)
         return void gravar(comOutrosMeses(valor, () => supabase.rpc('salvar_compra', { p_item: item?.id ?? null, p_dados: { ...comuns, cartao_id: cartao.id, parcelas: quantas } })), () => aoSalvar(salvo))
       }
-      dados = { ...comuns, tipo, pago, conta_id: conta!.id, fatura_id: null }
+      dados = { ...comuns, tipo, pago, conta_id: conta?.id, fatura_id: null, forma: forma === 'dinheiro' || forma === 'cartao' ? null : forma }
     }
     setErro(null)
-    void gravar(comOutrosMeses(valor, () => item ? supabase.from(tabela).update(dados).eq('id', item.id) : supabase.from(tabela).insert(dados)), () => aoSalvar({ nome: nomes[tipo], valor, data }))
+    const gravarItem = (linha: object) => item ? supabase.from(tabela).update(linha).eq('id', item.id) : supabase.from(tabela).insert(linha)
+    /** O primeiro lançamento em dinheiro cria a conta dele. */
+    async function comCarteira() {
+      const id = crypto.randomUUID()
+      const nova = await supabase.from('contas').insert({ id, nome: 'Dinheiro', tipo: 'dinheiro', saldo_inicial: 0 })
+      return nova.error ? nova : gravarItem({ ...dados, conta_id: id })
+    }
+    void gravar(comOutrosMeses(valor, () => forma === 'dinheiro' && !conta && tipo !== 'transferencia' ? comCarteira() : gravarItem(dados)), () => aoSalvar({ nome: nomes[tipo], valor, data }))
   }
 
   const tipos: Tipo[] = transferencia ? [] : compra ? [] : lancamento ? ['despesa', 'receita'] : ['despesa', 'receita', 'transferencia']
@@ -148,7 +166,9 @@ function Formulario({ item, compra, opcoes, aoFechar, aoSalvar }: Props & { comp
             <div className="escolha" role="radiogroup" aria-label="Tipo">
               {tipos.map((t) => (
                 <label key={t}>
-                  <input type="radio" name="tipo" checked={tipo === t} onChange={() => { setTipo(t); setCategoria(null); setErro(null) }} />
+                  <input type="radio" name="tipo" checked={tipo === t} onChange={() => { setTipo(t); setCategoria(null); setErro(null)
+                    if (t === 'transferencia' || (forma && !formasDe[t].includes(forma))) setForma(null)
+                  }} />
                   {nomes[t]}
                 </label>
               ))}
@@ -172,13 +192,25 @@ function Formulario({ item, compra, opcoes, aoFechar, aoSalvar }: Props & { comp
               <input name="comercio" defaultValue={lancamento?.comercio ?? ''} maxLength={60} autoComplete="off" />
             </label>
           )}
+          {tipo !== 'transferencia' && !compra && (
+            <fieldset className="meses formas" aria-describedby="erro-forma">
+              <legend>{tipo === 'receita' ? 'Como você recebeu' : 'Forma de pagamento'}</legend>
+              {formasDe[tipo].map((f) => (
+                <label key={f}><input type="radio" name="forma" checked={forma === f} onChange={() => { setForma(f); setErro(null) }} />{nomesDasFormas[f]}</label>
+              ))}
+            </fieldset>
+          )}
+          {mensagem('forma')}
+          {forma === 'dinheiro' && contasDaForma.length === 0 && <p className="nota">Depois, diga quanto você tem em dinheiro em Mais, Dinheiro.</p>}
+          {forma === 'cartao' && cartoes.length === 0 && <p className="nota">Nenhum cartão cadastrado. <a href="#cartoes">Cadastrar cartão</a></p>}
+          {forma && forma !== 'dinheiro' && forma !== 'cartao' && contasDaForma.length === 0 && <p className="nota">Nenhuma conta de banco cadastrada. <a href="#contas">Cadastrar conta</a></p>}
           <div className="dois">
             <label>
               Data
               <input name="data" type="date" value={data} onChange={(e) => setData(e.target.value)} required />
             </label>
-            {tipo !== 'transferencia' && (
-              <EscolherOrigem contas={compra ? [] : contas} cartoes={cartoes} valor={cartao?.id ?? conta?.id ?? ''} aoEscolher={setOrigem} />
+            {tipo !== 'transferencia' && (forma || lancamento) && (forma === 'cartao' ? cartoes : contasDaForma).length > 0 && (
+              <EscolherOrigem contas={contasDaForma} cartoes={forma === 'cartao' ? cartoes : []} valor={cartao?.id ?? conta?.id ?? ''} aoEscolher={setOrigem} />
             )}
           </div>
           {cartao && (
@@ -188,6 +220,7 @@ function Formulario({ item, compra, opcoes, aoFechar, aoSalvar }: Props & { comp
                 <input type="number" inputMode="numeric" min={1} max={99} value={parcelas} onChange={(e) => setParcelas(e.target.value)} required />
               </label>
               {data && <NotaDaFatura cartao={cartao} data={data} valor={valorLido} parcelas={quantas} />}
+              {cartao.limite !== null && <NotaDoLimite livre={cartao.limite - usadoDoCartao(cartao.id, opcoes.faturas)} compra={cartao.id === cartaoAtual ? null : valorLido} />}
             </>
           )}
           {tipo === 'transferencia' ? (
@@ -279,11 +312,11 @@ export function EscolherOrigem({ contas, cartoes, valor, aoEscolher }: { contas:
   const opcoes = (itens: { id: string; nome: string }[]) => itens.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)
   return (
     <label>
-      {cartoes.length > 0 ? 'Conta ou cartão' : 'Conta'}
+      {cartoes.length === 0 ? 'Conta' : contas.length === 0 ? 'Cartão' : 'Conta ou cartão'}
       <select name="conta" value={valor} onChange={(e) => aoEscolher(e.target.value)} required>
         {!valor && <option value="" disabled>Escolha</option>}
         {cartoes.length > 0 && contas.length > 0 ? <optgroup label="Contas">{opcoes(contas)}</optgroup> : opcoes(contas)}
-        {cartoes.length > 0 && <optgroup label="Cartões">{opcoes(cartoes)}</optgroup>}
+        {cartoes.length > 0 && contas.length > 0 ? <optgroup label="Cartões">{opcoes(cartoes)}</optgroup> : opcoes(cartoes)}
       </select>
     </label>
   )
@@ -299,6 +332,13 @@ function NotaDaFatura({ cartao, data, valor, parcelas }: { cartao: Cartao; data:
       A primeira entra na fatura de {mesNaFrase(mes)}, que vence em {vence}.
     </p>
   )
+}
+
+/** A compra parcelada usa o limite inteiro de uma vez e devolve conforme as faturas são pagas. */
+function NotaDoLimite({ livre, compra }: { livre: number; compra: number | null }) {
+  const resta = livre - (compra ?? 0)
+  if (resta < 0) return <p className="nota com-icone"><Icone nome="alerta" tamanho={20} />Passa do limite do cartão em {formatarReais(-resta)}.</p>
+  return <p className="nota">Limite livre {compra ? 'depois desta compra' : 'hoje'}: <strong>{formatarReais(resta)}</strong>.</p>
 }
 
 function Contas({ rotulo, nome, contas, inicial }: { rotulo: string; nome: string; contas: Opcao[]; inicial?: string }) {

@@ -3,9 +3,10 @@ import { Topo } from './partes'
 
 const itens: [string, NomeIcone, string, string][] = [
   ['todo-mes', 'repetir', 'Todo mês', 'Aluguel, salário, assinaturas'],
+  ['dinheiro', 'carteira', 'Dinheiro', 'Quanto você tem em notas e moedas'],
   ['cartoes', 'cartao', 'Cartões', 'Faturas, limite e compras parceladas'],
   ['orcamento', 'orcamento', 'Orçamento', 'Quanto gastar em cada categoria'],
-  ['contas', 'conta', 'Contas', 'Banco, poupança, dinheiro e saldos'],
+  ['contas', 'conta', 'Contas', 'Banco, poupança e saldos'],
   ['categorias', 'outras', 'Categorias', 'Nomes e cores dos cards'],
   ['perfil', 'pessoa', 'Perfil', 'Trocar a senha e sair'],
 ]

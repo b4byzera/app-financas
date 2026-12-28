@@ -68,7 +68,7 @@ function criar(): Banco {
   emprestimo('pedi', 'Marcos', 600, 50, banco, [[em(-25), em(-26)], ...gerarParcelas(1, 3, em(5)).map((p): [string, null] => [p.vence_em, null])])
   emprestimo('emprestei', 'Júlia', 250, 12, banco, [[em(3), null]])
   emprestimo('emprestei', 'Rafael', 180, 45, carteira, [[em(-15), em(-16)]])
-  const vazios = { fatura_id: null, compra_parcelada_id: null, parcela: null, recorrencia_id: null }
+  const vazios = { fatura_id: null, compra_parcelada_id: null, parcela: null, recorrencia_id: null, forma: null }
   const b: Banco = {
     contas: [banco, carteira, reserva],
     categorias: [moradia, mercado, restaurantes, transporte, saude, lazer, salario, extras],
@@ -120,7 +120,7 @@ function salvarCompra(b: Banco, { p_item, p_dados }: { p_item: string | null; p_
   if (Math.round(valor * 100) < parcelas) return responder(400, { code: 'P0001', message: 'O valor é pequeno demais para tantas parcelas.' })
   const mes = mesDaFatura(data, cartaoDe(b, cartao_id))
   const antigo = b.lancamentos.find((l) => l.id === p_item)
-  const base = { ...resto, tipo: 'despesa', pago: true, conta_id: null, criado_em: new Date().toISOString(), compra_parcelada_id: null, parcela: null, recorrencia_id: null }
+  const base = { ...resto, tipo: 'despesa', pago: true, conta_id: null, criado_em: new Date().toISOString(), compra_parcelada_id: null, parcela: null, recorrencia_id: null, forma: null }
   if (antigo && parcelas === 1 && !antigo.compra_parcelada_id) {
     b.lancamentos = b.lancamentos.map((l) => (l === antigo ? { ...l, ...resto, tipo: 'despesa', pago: true, conta_id: null, valor, data, fatura_id: garantirFatura(b, cartao_id, mes) } : l))
     return responder(204)
@@ -151,7 +151,7 @@ function gerar(b: Banco, ate: string) {
       if (b.lancamentos.some((l) => l.recorrencia_id === r.id && l.data === data)) continue
       b.lancamentos.push({
         id: novoId(), criado_em: new Date().toISOString(), tipo: r.tipo, descricao: r.descricao, valor: r.valor, data, pago: Boolean(r.cartao_id), categoria_id: r.categoria_id,
-        conta_id: r.conta_id, fatura_id: faturaDoDia(b, r.cartao_id, data), compra_parcelada_id: null, parcela: null, recorrencia_id: r.id, comercio: null, observacao: null,
+        conta_id: r.conta_id, fatura_id: faturaDoDia(b, r.cartao_id, data), compra_parcelada_id: null, parcela: null, recorrencia_id: r.id, forma: null, comercio: null, observacao: null,
       })
       criados++
     }
@@ -288,6 +288,6 @@ export async function fetchDemo(entrada: RequestInfo | URL, opcoes: RequestInit 
   }
   const novas = [dados].flat()
   if (novas.some((l) => repetido(l))) return responder(409, { code: '23505' })
-  b[tabela] = [...b[tabela], ...novas.map((l) => ({ ...(tabela === 'cartoes' ? { arquivado: false } : { arquivada: false }), ...(tabela === 'lancamentos' && { fatura_id: null, compra_parcelada_id: null, parcela: null, recorrencia_id: null }), ...l, id: crypto.randomUUID(), criado_em: new Date().toISOString() }))]
+  b[tabela] = [...b[tabela], ...novas.map((l) => ({ ...(tabela === 'cartoes' ? { arquivado: false } : { arquivada: false }), ...(tabela === 'lancamentos' && { fatura_id: null, compra_parcelada_id: null, parcela: null, recorrencia_id: null, forma: null }), ...l, id: l.id ?? crypto.randomUUID(), criado_em: new Date().toISOString() }))]
   return responder(201)
 }
