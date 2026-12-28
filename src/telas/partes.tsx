@@ -5,6 +5,7 @@ import { pintar, TOM_DIVIDA, TOM_ENTRADA, TOM_NEUTRO, tomDoLancamento } from '..
 import { formatarReais, letrasDe } from '../dinheiro'
 import type { Parcela } from '../emprestimos'
 import { Icone, iconeDaCategoria, type NomeIcone } from '../Icone'
+import { formaDe, nomesDasFormas } from '../formas'
 import type { Item, Lancamento, Opcoes } from '../lancamentos'
 
 export function Topo({ titulo, voltar, children }: { titulo: string; voltar?: boolean; children?: ReactNode }) {
@@ -66,9 +67,10 @@ export function retrato(item: Item | Parcela | Fatura, opcoes: Opcoes) {
   // A categoria está sempre escrita. Se ela já é o título, a segunda linha diz se é entrada ou saída
   const resto = [nome, item.comercio].filter((t) => t && t !== item.descricao)
   const cartao = item.fatura_id && opcoes.faturas.find((f) => f.id === item.fatura_id)?.cartao
+  const forma = formaDe(item, opcoes.contas)
   return {
     tom: tomDoLancamento(item.tipo, categoria?.cor), icone: iconeDaCategoria(nome, entra), titulo: item.descricao,
-    detalhe: [...(resto.length ? resto : [entra ? 'Entrada' : 'Saída']), cartao, item.parcelas && `${item.parcela} de ${item.parcelas}`, !item.pago && (entra ? 'a receber' : 'a pagar')].filter(Boolean).join(', '),
+    detalhe: [...(resto.length ? resto : [entra ? 'Entrada' : 'Saída']), cartao || (forma && nomesDasFormas[forma]), item.parcelas && `${item.parcela} de ${item.parcelas}`, !item.pago && (entra ? 'a receber' : 'a pagar')].filter(Boolean).join(', '),
     valor: comSinal(entra, item.valor), entra, pago: item.pago,
   }
 }

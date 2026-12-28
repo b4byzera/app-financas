@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import type { Cartao, Fatura } from '../cartoes'
+import { usadoDoCartao, type Cartao, type Fatura } from '../cartoes'
 import { hoje } from '../datas'
-import { formatarReais, lerReais, paraCampo, somar } from '../dinheiro'
+import { formatarReais, lerReais, paraCampo } from '../dinheiro'
 import { Icone } from '../Icone'
 import { Janela } from '../Janela'
 import { buscarOpcoes, type Item, type Opcoes } from '../lancamentos'
@@ -46,7 +46,7 @@ function UmCartao({ cartao, opcoes, aoEditar, aoAbrir }: { cartao: Cartao; opcoe
   const faturas = opcoes.faturas.filter((f) => f.cartao_id === cartao.id && f.total > 0)
   const abertas = faturas.filter((f) => f.em_aberto > 0)
   const pagas = faturas.filter((f) => f.em_aberto <= 0).reverse()
-  const usado = somar(abertas.map((f) => f.em_aberto))
+  const usado = usadoDoCartao(cartao.id, faturas)
   const folhas = (itens: Fatura[]) => (
     <div className="folhas">
       {itens.map((f) => (
@@ -64,7 +64,7 @@ function UmCartao({ cartao, opcoes, aoEditar, aoAbrir }: { cartao: Cartao; opcoe
       </header>
       {cartao.limite ? (
         <>
-          <p className="soma"><span>Usado <strong>{formatarReais(usado)}</strong></span><span>{usado > cartao.limite ? 'Passou do limite de' : 'Limite'} {formatarReais(cartao.limite)}</span></p>
+          <p className="soma"><span>Usado <strong>{formatarReais(usado)}</strong></span><span>{usado > cartao.limite ? <>Passou do limite de {formatarReais(cartao.limite)}</> : <>Livre <strong>{formatarReais(cartao.limite - usado)}</strong> de {formatarReais(cartao.limite)}</>}</span></p>
           <span className="barra"><span style={{ width: `${Math.min(100, (usado / cartao.limite) * 100)}%` }} /></span>
         </>
       ) : <p>Usado <strong>{formatarReais(usado)}</strong></p>}
