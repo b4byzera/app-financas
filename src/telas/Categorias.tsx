@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { faltamDaLista } from '../categorias'
 import { pintar, tomDoLancamento, TONS_SAIDA, VERDE_ENTRADA } from '../cores'
 import { Icone, iconeDaCategoria } from '../Icone'
 import { explicarErro, supabase } from '../supabase'
@@ -15,18 +16,6 @@ const grupos: { tipo: Tipo; titulo: string }[] = [
 
 const novaDe = { despesa: 'Nova categoria de saída', receita: 'Nova categoria de entrada' }
 
-const comuns: Pick<Categoria, 'nome' | 'tipo' | 'cor'>[] = [
-  { nome: 'Moradia', tipo: 'despesa', cor: '#6527B6' },
-  { nome: 'Mercado', tipo: 'despesa', cor: '#D2800C' },
-  { nome: 'Restaurantes', tipo: 'despesa', cor: '#E21409' },
-  { nome: 'Transporte', tipo: 'despesa', cor: '#0E9CE3' },
-  { nome: 'Saúde', tipo: 'despesa', cor: '#E05EA9' },
-  { nome: 'Lazer', tipo: 'despesa', cor: '#683B00' },
-  { nome: 'Outras despesas', tipo: 'despesa', cor: '#575F7B' },
-  { nome: 'Salário', tipo: 'receita', cor: VERDE_ENTRADA },
-  { nome: 'Outras entradas', tipo: 'receita', cor: VERDE_ENTRADA },
-]
-
 export function Categorias() {
   const [categorias, setCategorias] = useState<Categoria[]>()
   const [erro, setErro] = useState('')
@@ -42,9 +31,11 @@ export function Categorias() {
 
   useEffect(() => { void carregar() }, [carregar])
 
+  const faltam = faltamDaLista(categorias ?? [])
+
   async function criarComuns() {
     setCriando(true)
-    const { error } = await supabase.from('categorias').insert(comuns)
+    const { error } = await supabase.from('categorias').insert(faltam)
     setCriando(false)
     if (error) setErro(explicarErro(error))
     else void carregar()
@@ -73,6 +64,13 @@ export function Categorias() {
             </section>
           ))}
         </div>
+      )}
+      {categorias && categorias.length > 0 && faltam.length > 0 && (
+        <details>
+          <summary>Mais categorias da lista pronta ({faltam.length})</summary>
+          <p>{faltam.map((c) => c.nome).join(', ')}.</p>
+          <button className="principal lista-pronta" disabled={criando} onClick={criarComuns}><Icone nome="mais" tamanho={20} />Acrescentar</button>
+        </details>
       )}
       {arquivadas.length > 0 && (
         <details>

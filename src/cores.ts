@@ -39,6 +39,14 @@ export const TONS_SAIDA: (Tom & { nome: string })[] = [
   { nome: 'Rosa', fundo: '#FFEAEF', texto: '#75184F', forte: '#E05EA9', textoForte: '#2B0018' },
   { nome: 'Marrom', fundo: '#F8D5B3', texto: '#432500', forte: '#683B00', textoForte: '#FFFFFF' },
   { nome: 'Cinza', fundo: '#C7CDD7', texto: '#2A3146', forte: '#575F7B', textoForte: '#FFFFFF' },
+  { nome: 'Laranja', fundo: '#FFB577', texto: '#4A1E00', forte: '#F2600C', textoForte: '#2A0E00' },
+  { nome: 'Índigo', fundo: '#BCC7FF', texto: '#16206E', forte: '#3A45C9', textoForte: '#FFFFFF' },
+  { nome: 'Petróleo', fundo: '#A3CBDD', texto: '#06303F', forte: '#0A5A78', textoForte: '#FFFFFF' },
+  { nome: 'Magenta', fundo: '#F7AEE6', texto: '#5C0748', forte: '#B5128F', textoForte: '#FFFFFF' },
+  { nome: 'Lilás', fundo: '#EDE6FF', texto: '#3C2A66', forte: '#A181E6', textoForte: '#1A0B3B' },
+  { nome: 'Mostarda', fundo: '#D9C46A', texto: '#3A2F00', forte: '#8F7400', textoForte: '#FFFFFF' },
+  { nome: 'Vinho', fundo: '#E3A9B8', texto: '#4A0720', forte: '#8A0F3C', textoForte: '#FFFFFF' },
+  { nome: 'Preto', fundo: '#DAD7D2', texto: '#26241F', forte: '#2B2B2B', textoForte: '#FFFFFF' },
 ]
 const [ROXO, AMARELO, AZUL, VERMELHO, ROSA, MARROM, CINZA] = TONS_SAIDA
 // Cores do primeiro layout, que podem estar gravadas em categorias já criadas
