@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { diaDaSemana, diasEntre, mesAbreviado, nomeCurtoDoMes, numeroDoDia, somarMeses } from '../datas'
+import type { Fatura } from '../cartoes'
+import { diaCurto, diaDaSemana, diasEntre, hoje, mesAbreviado, mesNaFrase, nomeCurtoDoMes, numeroDoDia, somarMeses } from '../datas'
 import { pintar, TOM_DIVIDA, TOM_ENTRADA, TOM_NEUTRO, tomDoLancamento } from '../cores'
 import { formatarReais, letrasDe } from '../dinheiro'
 import type { Parcela } from '../emprestimos'
@@ -9,7 +10,7 @@ import type { Item, Lancamento, Opcoes } from '../lancamentos'
 export function Topo({ titulo, voltar, children }: { titulo: string; voltar?: boolean; children?: ReactNode }) {
   return (
     <header className="topo">
-      {voltar && <a className="redondo" href="#ajustes" aria-label="Voltar para Ajustes"><Icone nome="voltar" /></a>}
+      {voltar && <a className="redondo" href="#ajustes" aria-label="Voltar para Mais"><Icone nome="voltar" /></a>}
       <h1 tabIndex={-1}>{titulo}</h1>
       {children}
     </header>
@@ -31,11 +32,11 @@ export const focarTitulo = () => document.querySelector<HTMLElement>('main h1')?
 
 export const comSinal = (entra: boolean, valor: number) => (entra ? '+' : '−') + formatarReais(valor)
 
-export type Vencimento = Lancamento | Parcela
-export const venceEm = (v: Vencimento) => (v.especie === 'parcela' ? v.vence_em : v.data)
+export type Vencimento = Lancamento | Parcela | Fatura
+export const venceEm = (v: Item | Parcela | Fatura) => ('vence_em' in v ? v.vence_em : v.data)
 
-/** Como um lançamento, transferência ou parcela aparece em cards e no calendário. */
-export function retrato(item: Item | Parcela, opcoes: Opcoes) {
+/** Como um lançamento, transferência, parcela ou fatura aparece em cards e no calendário. */
+export function retrato(item: Item | Parcela | Fatura, opcoes: Opcoes) {
   if (item.especie === 'transferencia') {
     const conta = (id: string) => opcoes.contas.find((c) => c.id === id)?.nome ?? ''
     return {
@@ -51,24 +52,32 @@ export function retrato(item: Item | Parcela, opcoes: Opcoes) {
       entra, pago: item.pago_em !== null,
     }
   }
+  if (item.especie === 'fatura') {
+    const paga = item.em_aberto <= 0
+    return {
+      tom: TOM_DIVIDA, icone: 'cartao' as NomeIcone, titulo: item.cartao, valor: comSinal(false, item.valor),
+      detalhe: `Fatura de ${mesNaFrase(item.mes)}, ${paga ? 'paga' : item.fecha_em > hoje() ? `fecha em ${diaCurto(item.fecha_em)}` : 'fechada'}`,
+      entra: false, pago: paga,
+    }
+  }
   const categoria = opcoes.categorias.find((c) => c.id === item.categoria_id)
   const entra = item.tipo === 'receita'
   const nome = categoria?.nome ?? 'Sem categoria'
   // A categoria está sempre escrita. Se ela já é o título, a segunda linha diz se é entrada ou saída
   const resto = [nome, item.comercio].filter((t) => t && t !== item.descricao)
+  const cartao = item.fatura_id && opcoes.faturas.find((f) => f.id === item.fatura_id)?.cartao
   return {
     tom: tomDoLancamento(item.tipo, categoria?.cor), icone: iconeDaCategoria(nome, entra), titulo: item.descricao,
-    detalhe: [...(resto.length ? resto : [entra ? 'Entrada' : 'Saída']), !item.pago && (entra ? 'a receber' : 'a pagar')].filter(Boolean).join(', '),
+    detalhe: [...(resto.length ? resto : [entra ? 'Entrada' : 'Saída']), cartao, item.parcelas && `${item.parcela} de ${item.parcelas}`, !item.pago && (entra ? 'a receber' : 'a pagar')].filter(Boolean).join(', '),
     valor: comSinal(entra, item.valor), entra, pago: item.pago,
   }
 }
 
-export function Card<T extends Item | Parcela>({ item, opcoes, hoje, ocupado, aoAbrir, aoPagar }: {
+export function Card<T extends Item | Parcela | Fatura>({ item, opcoes, hoje, ocupado, aoAbrir, aoPagar }: {
   item: T; opcoes: Opcoes; hoje: string; ocupado?: boolean; aoAbrir: (i: T) => void; aoPagar?: (i: T) => void
 }) {
   const { tom, icone, titulo, detalhe, valor, entra, pago } = retrato(item, opcoes)
-  const data = item.especie === 'parcela' ? item.vence_em : item.data
-  const atraso = pago ? 0 : diasEntre(data, hoje)
+  const atraso = pago ? 0 : diasEntre(venceEm(item), hoje)
   return (
     <li className={tom === TOM_DIVIDA ? 'card escuro' : 'card'} style={pintar(tom)}>
       <button className="abre" style={letrasDe(valor)} onClick={() => aoAbrir(item)}>
@@ -82,7 +91,7 @@ export function Card<T extends Item | Parcela>({ item, opcoes, hoje, ocupado, ao
       </button>
       {!pago && aoPagar && (
         <button className="pagar" disabled={ocupado} onClick={() => aoPagar(item)}>
-          {entra ? 'Já recebi' : 'Já paguei'}<span className="sr"> {titulo}</span>
+          {item.especie === 'fatura' ? 'Pagar' : entra ? 'Já recebi' : 'Já paguei'}<span className="sr"> {titulo}</span>
         </button>
       )}
     </li>

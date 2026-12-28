@@ -3,7 +3,7 @@ import { diasDoMes, nomeDoMes, somarDias, somarMeses } from './datas'
 import { agruparPorDia, filtrar, gastosPorCategoria, resumir, SEM_CATEGORIA, type Item, type Lancamento } from './lancamentos'
 
 const l = (dados: Partial<Lancamento>): Lancamento => ({
-  especie: 'lancamento', id: 'x', tipo: 'despesa', descricao: 'Pão', valor: 10, data: '2026-12-05', pago: true,
+  fatura_id: null, compra_parcelada_id: null, parcela: null, recorrencia_id: null, especie: 'lancamento', id: 'x', tipo: 'despesa', descricao: 'Pão', valor: 10, data: '2026-12-05', pago: true,
   categoria_id: null, conta_id: 'c1', comercio: null, observacao: null, criado_em: '', ...dados,
 })
 const itens: Item[] = [
@@ -17,6 +17,11 @@ const itens: Item[] = [
 const opcoes = {
   contas: [{ id: 'c1', nome: 'Banco', arquivada: false }, { id: 'c2', nome: 'Poupança', arquivada: false }],
   categorias: [{ id: 'm', nome: 'Mercado', arquivada: false, tipo: 'despesa' as const, cor: null }],
+  cartoes: [{ id: 'k1', nome: 'Cartão azul', limite: null, dia_fechamento: 25, dia_vencimento: 5, arquivado: false }],
+  faturas: [{
+    especie: 'fatura' as const, id: 'f1', cartao_id: 'k1', cartao: 'Cartão azul', mes: '2027-01', fecha_em: '2026-12-25', vence_em: '2027-01-05',
+    total: 40, pago: 0, em_aberto: 40, valor: 40,
+  }],
 }
 const ids = (f: object) => filtrar(itens, { busca: '', conta: '', categoria: '', ...f }, opcoes).map((i) => i.id).join('')
 
@@ -35,6 +40,12 @@ it('busca pelo nome do comércio sem acento', () => {
   const achou = (busca: string) => filtrar(comComercio, { busca, conta: '', categoria: '' }, opcoes).map((i) => i.id)
   expect(achou('padaria do ze')).toEqual(['7'])
   expect(achou('acougue')).toEqual([])
+})
+it('acha a compra pelo cartão da fatura', () => {
+  const compra = [l({ id: '8', conta_id: null, fatura_id: 'f1' })]
+  expect(filtrar(compra, { busca: 'cartao azul', conta: '', categoria: '' }, opcoes)).toHaveLength(1)
+  expect(filtrar(compra, { busca: '', conta: 'k1', categoria: '' }, opcoes)).toHaveLength(1)
+  expect(filtrar(compra, { busca: '', conta: 'c1', categoria: '' }, opcoes)).toHaveLength(0)
 })
 it('filtra por conta e categoria', () => {
   expect(ids({ conta: 'c2' })).toBe('6')

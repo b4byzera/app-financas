@@ -58,8 +58,11 @@ export function Lancamentos({ mes, aoMudarMes, aoCriar }: { mes: string; aoMudar
         {opcoes.dados && (
           <div className="dois">
             <select aria-label="Filtrar por conta" value={filtro.conta} onChange={(e) => setFiltro({ ...filtro, conta: e.target.value })}>
-              <option value="">Contas</option>
+              <option value="">{opcoes.dados.cartoes.length ? 'Contas e cartões' : 'Contas'}</option>
               {opcoes.dados.contas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+              {opcoes.dados.cartoes.length > 0 && (
+                <optgroup label="Cartões">{opcoes.dados.cartoes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</optgroup>
+              )}
             </select>
             <select aria-label="Filtrar por categoria" value={filtro.categoria} onChange={(e) => setFiltro({ ...filtro, categoria: e.target.value })}>
               <option value="">Categorias</option>
@@ -94,7 +97,7 @@ export function Lancamentos({ mes, aoMudarMes, aoCriar }: { mes: string; aoMudar
       {editando && opcoes.dados && (
         <FormularioLancamento
           item={editando} opcoes={opcoes.dados} aoFechar={() => setEditando(null)}
-          aoSalvar={(salvo) => { setEditando(null); if (salvo) aoMudarMes(mesDe(salvo.data)); recarregar() }}
+          aoSalvar={(salvo) => { setEditando(null); if (salvo) aoMudarMes(mesDe(salvo.data)); opcoes.recarregar(); recarregar() }}
         />
       )}
     </>

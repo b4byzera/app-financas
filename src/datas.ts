@@ -30,6 +30,11 @@ export const nomeDoMes = (mes: string) => maiuscula(formatoMes.format(lerData(me
 /** Só o mês; o ano aparece quando não é o atual. */
 export const nomeCurtoDoMes = (mes: string) =>
   mes.slice(0, 4) === hoje().slice(0, 4) ? nomeDoMes(mes).split(' ')[0] : nomeDoMes(mes)
+/** Mês no meio de uma frase. O ano só aparece quando está longe e poderia confundir. */
+export function mesNaFrase(mes: string) {
+  const perto = mes > somarMeses(mesDe(hoje()), -11) && mes < somarMeses(mesDe(hoje()), 11)
+  return (perto ? nomeDoMes(mes).split(' ')[0] : nomeDoMes(mes)).toLowerCase()
+}
 export const numeroDoDia = (data: string) => Number(data.slice(8))
 const parte = (opcoes: Intl.DateTimeFormatOptions) => {
   const formato = new Intl.DateTimeFormat('pt-BR', opcoes)
@@ -40,6 +45,12 @@ export const mesAbreviado = parte({ month: 'short' })
 export const diasEntre = (de: string, ate: string) => Math.round((lerData(ate).getTime() - lerData(de).getTime()) / 864e5)
 export const nomeDoDia = (data: string) => maiuscula(formatoDia.format(lerData(data)))
 export const diaCurto = (data: string) => formatoCurto.format(lerData(data))
+
+/** O dia pedido, ou o último dia do mês quando ele é menor. */
+export function diaNoMes(mes: string, dia: number) {
+  const { dias } = diasDoMes(mes)
+  return dias[Math.min(dia, dias.length) - 1]
+}
 
 /** Quantas casas vazias vêm antes do dia 1 (semana começa no domingo) e todos os dias do mês. */
 export function diasDoMes(mes: string) {
