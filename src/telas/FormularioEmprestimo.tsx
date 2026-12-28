@@ -34,6 +34,7 @@ export function FormularioEmprestimo({ id, opcoes, aoFechar, aoSalvar }: Props &
   )
 }
 
+const SEM_CONTA = 'nenhuma'
 const totalDe = (parcelas: Rascunho[]) => somar(parcelas.map((p) => lerReais(p.valor) ?? 0))
 
 /** Refaz as parcelas em aberto para fechar o total. As pagas ficam como estão. */
@@ -124,7 +125,7 @@ function Formulario({ emprestimo, salvas, opcoes, aoSalvar, aoReabrir }: Omit<Pr
       p_id: emprestimo?.id ?? null,
       p_dados: {
         sentido, valor: emprestado, pessoa: campo('pessoa'), data: campo('data'),
-        conta_id: campo('conta') || null, observacao: campo('observacao') || null,
+        conta_id: campo('conta') === SEM_CONTA ? null : campo('conta'), observacao: campo('observacao') || null,
       },
       p_parcelas: lista,
     }), aoSalvar)
@@ -151,9 +152,10 @@ function Formulario({ emprestimo, salvas, opcoes, aoSalvar, aoReabrir }: Omit<Pr
       </label>
       <label>
         {sentido === 'pedi' ? 'O dinheiro entrou em' : 'O dinheiro saiu de'}
-        <select name="conta" defaultValue={emprestimo ? emprestimo.conta_id ?? '' : contas[0]?.id ?? ''}>
+        <select name="conta" required defaultValue={emprestimo ? emprestimo.conta_id ?? SEM_CONTA : contas.length > 1 ? '' : contas[0]?.id ?? SEM_CONTA}>
+          {!emprestimo && contas.length > 1 && <option value="" disabled>Escolha</option>}
           {contas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-          <option value="">Não mudar o saldo de hoje</option>
+          <option value={SEM_CONTA}>Não mudar o saldo de hoje</option>
         </select>
       </label>
       </div>
@@ -227,7 +229,7 @@ export function PagarParcela({ parcela, opcoes, aoFechar, aoSalvar }: Props & { 
   const [escolhida, setEscolhida] = useState<string | null>(null)
   const contas = opcoes.contas.filter((c) => !c.arquivada)
   // Sugere a mesma conta em que o dinheiro entrou ou de onde saiu
-  const sugerida = contas.find((c) => c.id === dados?.emprestimo.conta_id) ?? contas[0]
+  const sugerida = contas.find((c) => c.id === dados?.emprestimo.conta_id) ?? (contas.length === 1 ? contas[0] : undefined)
   const pedi = parcela.sentido === 'pedi'
   const qual = parcela.total > 1 ? ` (parcela ${parcela.numero} de ${parcela.total})` : ''
 
@@ -247,6 +249,7 @@ export function PagarParcela({ parcela, opcoes, aoFechar, aoSalvar }: Props & { 
         <label>
           {pedi ? 'O dinheiro saiu de' : 'O dinheiro entrou em'}
           <select name="conta" required value={escolhida ?? sugerida?.id ?? ''} onChange={(e) => setEscolhida(e.target.value)}>
+            {!(escolhida ?? sugerida) && <option value="" disabled>Escolha</option>}
             {contas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
           </select>
         </label>

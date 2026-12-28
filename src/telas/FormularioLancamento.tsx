@@ -67,7 +67,9 @@ function Formulario({ item, compra, opcoes, aoFechar, aoSalvar }: Props & { comp
   const categorias = opcoes.categorias.filter((c) => c.tipo === tipo && (!c.arquivada || c.id === lancamento?.categoria_id))
   const cartaoAtual = opcoes.faturas.find((f) => f.id === lancamento?.fatura_id)?.cartao_id
   const cartoes = tipo === 'despesa' ? opcoes.cartoes.filter((c) => !c.arquivado || c.id === cartaoAtual) : []
-  const [origem, setOrigem] = useState(lancamento?.conta_id ?? cartaoAtual ?? contas[0]?.id ?? '')
+  const [origem, setOrigem] = useState(lancamento?.conta_id ?? cartaoAtual ?? '')
+  // Com mais de uma conta, a pessoa escolhe: assim o lançamento não vai para o banco errado sem ela ver
+  const conta = contas.find((c) => c.id === origem) ?? (contas.length + cartoes.length === 1 ? contas[0] : undefined)
   const cartao = cartoes.find((c) => c.id === origem)
   const tabela = tipo === 'transferencia' ? 'transferencias' : 'lancamentos'
 
@@ -127,7 +129,7 @@ function Formulario({ item, compra, opcoes, aoFechar, aoSalvar }: Props & { comp
         setErro(null)
         return void gravar(comOutrosMeses(valor, () => supabase.rpc('salvar_compra', { p_item: item?.id ?? null, p_dados: { ...comuns, cartao_id: cartao.id, parcelas: quantas } })), () => aoSalvar(salvo))
       }
-      dados = { ...comuns, tipo, pago, conta_id: contas.some((c) => c.id === origem) ? origem : contas[0].id, fatura_id: null }
+      dados = { ...comuns, tipo, pago, conta_id: conta!.id, fatura_id: null }
     }
     setErro(null)
     void gravar(comOutrosMeses(valor, () => item ? supabase.from(tabela).update(dados).eq('id', item.id) : supabase.from(tabela).insert(dados)), () => aoSalvar({ nome: nomes[tipo], valor, data }))
@@ -176,7 +178,7 @@ function Formulario({ item, compra, opcoes, aoFechar, aoSalvar }: Props & { comp
               <input name="data" type="date" value={data} onChange={(e) => setData(e.target.value)} required />
             </label>
             {tipo !== 'transferencia' && (
-              <EscolherOrigem contas={compra ? [] : contas} cartoes={cartoes} valor={cartao || contas.some((c) => c.id === origem) ? origem : contas[0].id} aoEscolher={setOrigem} />
+              <EscolherOrigem contas={compra ? [] : contas} cartoes={cartoes} valor={cartao?.id ?? conta?.id ?? ''} aoEscolher={setOrigem} />
             )}
           </div>
           {cartao && (
@@ -278,7 +280,8 @@ export function EscolherOrigem({ contas, cartoes, valor, aoEscolher }: { contas:
   return (
     <label>
       {cartoes.length > 0 ? 'Conta ou cartão' : 'Conta'}
-      <select name="conta" value={valor} onChange={(e) => aoEscolher(e.target.value)}>
+      <select name="conta" value={valor} onChange={(e) => aoEscolher(e.target.value)} required>
+        {!valor && <option value="" disabled>Escolha</option>}
         {cartoes.length > 0 && contas.length > 0 ? <optgroup label="Contas">{opcoes(contas)}</optgroup> : opcoes(contas)}
         {cartoes.length > 0 && <optgroup label="Cartões">{opcoes(cartoes)}</optgroup>}
       </select>

@@ -25,10 +25,12 @@ const opcoes = {
 }
 const ids = (f: object) => filtrar(itens, { busca: '', conta: '', categoria: '', ...f }, opcoes).map((i) => i.id).join('')
 
-it('soma só o que foi pago e ignora transferências', () =>
-  expect(resumir(itens)).toEqual({ entrou: 1000, saiu: 5.3, sobrou: 994.7 }))
+it('soma o que foi pago e o que falta pagar, e ignora transferências', () =>
+  expect(resumir(itens)).toEqual({ entrou: 1000, saiu: 505.3, sobrou: 494.7 }))
 it('ordena os gastos por categoria', () =>
   expect(gastosPorCategoria(itens)).toEqual([{ categoria_id: null, total: 5 }, { categoria_id: 'm', total: 0.3 }]))
+it('inclui nos gastos o que falta pagar, quando pedido', () =>
+  expect(gastosPorCategoria(itens, 'todos')[0]).toEqual({ categoria_id: null, total: 505 }))
 it('agrupa por dia na ordem recebida', () => expect(agruparPorDia(itens).map(([d, i]) => [d, i.length])).toEqual([['2026-12-05', 4], ['2026-12-04', 2]]))
 it('busca sem acento, inclusive pelo nome da conta e da categoria', () => {
   expect(ids({ busca: 'salario' })).toBe('1')

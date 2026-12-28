@@ -96,7 +96,7 @@ function Formulario({ conta, opcoes, aoFechar, aoSalvar }: { conta: Recorrencia 
   const contas = opcoes.contas.filter((c) => !c.arquivada || c.id === conta?.conta_id)
   const cartoes = tipo === 'despesa' ? opcoes.cartoes.filter((c) => !c.arquivado || c.id === conta?.cartao_id) : []
   const [escolhida, setOrigem] = useState(conta?.conta_id ?? conta?.cartao_id ?? '')
-  const origem = [...contas, ...cartoes].find((c) => c.id === escolhida)?.id ?? contas[0]?.id ?? ''
+  const origem = [...contas, ...cartoes].find((c) => c.id === escolhida)?.id ?? (contas.length + cartoes.length === 1 ? contas[0]?.id : undefined) ?? ''
   const categorias = opcoes.categorias.filter((c) => c.tipo === tipo && (!c.arquivada || c.id === conta?.categoria_id))
 
   if (contas.length === 0) {
