@@ -124,20 +124,20 @@ export function filtrar(itens: Item[], { busca, tipo, conta, categoria }: Filtro
   })
 }
 
-/** Somas do que já foi pago ou recebido. A compra no cartão conta no dia dela, e o pagamento da fatura não conta de novo. */
+/** Somas do mês, com o que ainda falta pagar ou receber. A compra no cartão conta no dia dela, e o pagamento da fatura não conta de novo. */
 export function resumir(itens: Item[]) {
-  const pagos = itens.filter((i): i is Lancamento => i.especie === 'lancamento' && i.pago)
-  const total = (tipo: TipoLancamento) => somar(pagos.filter((l) => l.tipo === tipo).map((l) => l.valor))
+  const lancamentos = itens.filter((i) => i.especie === 'lancamento')
+  const total = (tipo: TipoLancamento) => somar(lancamentos.filter((l) => l.tipo === tipo).map((l) => l.valor))
   const entrou = total('receita')
   const saiu = total('despesa')
   return { entrou, saiu, sobrou: somar([entrou, -saiu]) }
 }
 
-/** Despesas pagas somadas por categoria, da maior para a menor. A chave null é "sem categoria". */
-export function gastosPorCategoria(itens: Item[]) {
+/** Despesas somadas por categoria, da maior para a menor. A chave null é "sem categoria". */
+export function gastosPorCategoria(itens: Item[], quais: 'pagos' | 'todos' = 'pagos') {
   const grupos = new Map<string | null, number[]>()
   for (const i of itens) {
-    if (i.especie !== 'lancamento' || !i.pago || i.tipo !== 'despesa') continue
+    if (i.especie !== 'lancamento' || i.tipo !== 'despesa' || (quais === 'pagos' && !i.pago)) continue
     grupos.set(i.categoria_id, [...(grupos.get(i.categoria_id) ?? []), i.valor])
   }
   return [...grupos].map(([categoria_id, valores]) => ({ categoria_id, total: somar(valores) }))

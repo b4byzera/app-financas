@@ -44,7 +44,10 @@ export function JanelaFatura({ fatura: inicial, opcoes, aoFechar, aoSalvar, aoAb
           <>
             <label>
               O dinheiro saiu de
-              <select name="conta">{contas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>
+              <select name="conta" required defaultValue={contas.length === 1 ? contas[0].id : ''}>
+                {contas.length > 1 && <option value="" disabled>Escolha</option>}
+                {contas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+              </select>
             </label>
             <div className="dois">
               <label>

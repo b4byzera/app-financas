@@ -46,7 +46,12 @@ export function App() {
     const { data } = supabase.auth.onAuthStateChange((_evento, nova) => setSessao(nova))
     const aoNavegar = () => {
       const trocar = () => {
-        flushSync(() => { setTela(telaDoEndereco()); setCriando(false) })
+        flushSync(() => {
+          setTela(telaDoEndereco())
+          setCriando(false)
+          // O Início sempre abre no mês atual
+          if (telaDoEndereco() === 'inicio') setMes(mesDe(hoje()))
+        })
         scrollTo(0, 0)
         document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true })
       }

@@ -24,7 +24,7 @@ export function Pizza({ sobrou, fatias }: { sobrou: number; fatias: Fatia[] }) {
             fala={fatias.map((f) => `${f.nome}: ${formatarReais(f.valor)}, ${parte(f.valor)}`).join('; ')} />
         )}
       </div>
-      <p className="sobra">{sobrou < 0 ? 'Faltou no mês' : 'Sobrou no mês'} <span className="num" style={letrasDe(formatarReais(Math.abs(sobrou)))}>{formatarReais(Math.abs(sobrou))}</span></p>
+      <p className="sobra">{sobrou < 0 ? 'Falta no mês' : 'Sobra no mês'} <span className="num" style={letrasDe(formatarReais(Math.abs(sobrou)))}>{formatarReais(Math.abs(sobrou))}</span></p>
     </div>
   )
 }

@@ -1,7 +1,8 @@
 import { useState, useSyncExternalStore } from 'react'
+import { flushSync } from 'react-dom'
 import { avisar, dadosMudaram } from '../avisos'
 import type { Fatura } from '../cartoes'
-import { diaCurto, diaDaSemana, hoje, mesDe, nomeCurtoDoMes, numeroDoDia, somarDias } from '../datas'
+import { diaCurto, diaDaSemana, diasDoMes, hoje, mesDe, mesNaFrase, nomeCurtoDoMes, numeroDoDia, somarMeses } from '../datas'
 import { formatarReais, letrasDe, somar } from '../dinheiro'
 import { buscarParcelas, type Parcela } from '../emprestimos'
 import { Icone } from '../Icone'
@@ -24,15 +25,15 @@ const useTelaLarga = () => useSyncExternalStore(
 )
 
 async function buscarGeral() {
-  // 30 dias à frente sempre alcançam o fim do mês atual, que o calendário mostra inteiro
-  const ate = somarDias(hoje(), 30)
+  // Até o fim do mês que vem, o mesmo alcance das contas que se repetem
+  const ate = diasDoMes(somarMeses(mesDe(hoje()), 1)).dias.at(-1)!
   const [opcoes, lancamentos, parcelas, atual, saldos] = await Promise.all([
     buscarOpcoes(), buscarPendentes(ate), buscarParcelas(), buscarMes(mesDe(hoje())),
     supabase.from('saldos_contas').select('conta_id, saldo'),
   ])
   if (saldos.error) throw saldos.error
-  const ativas = new Set(opcoes.contas.filter((c) => !c.arquivada).map((c) => c.id))
-  const total = somar(saldos.data.filter((s) => ativas.has(s.conta_id)).map((s) => Number(s.saldo)))
+  const porConta = new Map(saldos.data.map((s) => [s.conta_id, Number(s.saldo)]))
+  const bancos = opcoes.contas.filter((c) => !c.arquivada).map((c) => ({ ...c, saldo: porConta.get(c.id) ?? 0 }))
   const vencimentos: Vencimento[] = [
     ...lancamentos,
     ...parcelas.filter((p) => !p.pago_em && p.vence_em <= ate),
@@ -40,9 +41,11 @@ async function buscarGeral() {
   ].sort((a, b) => venceEm(a).localeCompare(venceEm(b)))
   // No calendário, a parcela ou fatura já paga continua no dia dela, com um sinal de feito
   const pagas = [...parcelas.filter((p) => p.pago_em), ...opcoes.faturas.filter((f) => f.total > 0 && f.em_aberto <= 0)]
-    .filter((v) => mesDe(v.vence_em) === mesDe(hoje()))
-  return { opcoes, vencimentos, pagas, atual, total }
+  return { opcoes, vencimentos, parcelas, pagas, atual, bancos }
 }
+
+/** Junta listas que podem trazer o mesmo item, sem repetir. */
+const juntar = <T extends { id: string }>(...listas: T[][]) => [...new Map(listas.flat().map((i) => [i.id, i])).values()]
 
 const porDia = (itens: Vencimento[]) => {
   const dias = new Map<string, Vencimento[]>()
@@ -97,20 +100,27 @@ export function Inicio({ mes, aoMudarMes, aoCriar }: Props) {
   if (!g) return <><h1 className="sr" tabIndex={-1}>Início</h1>{avisos}{!erro && <p className="carregando">Carregando…</p>}</>
 
   const nomeDoMes = nomeCurtoDoMes(mesDe(agora))
-  const { entrou, saiu } = resumir(g.atual)
-  const doGrafico = doMes.dados && resumir(doMes.dados)
-  const fatias = doMes.dados ? montarFatias(doGrafico!.entrou, gastosPorCategoria(doMes.dados), g.opcoes.categorias) : []
-  const faltaPagar = somar(g.vencimentos
-    .filter((v) => mesDe(venceEm(v)) === mesDe(agora) && !retrato(v, g.opcoes).entra)
-    .map((v) => v.valor))
+  const resumo = doMes.dados && resumir(doMes.dados)
+  const fatias = doMes.dados ? montarFatias(resumo!.entrou, gastosPorCategoria(doMes.dados, 'todos'), g.opcoes.categorias) : []
+  // O mês escolhido pode ir além dos próximos vencimentos
+  const vencimentos = juntar<Vencimento>(
+    g.vencimentos,
+    (doMes.dados ?? []).filter((i) => i.especie === 'lancamento').filter((l) => !l.pago),
+    g.parcelas.filter((p) => !p.pago_em && mesDe(p.vence_em) === mes),
+    g.opcoes.faturas.filter((f) => f.em_aberto > 0 && mesDe(f.vence_em) === mes),
+  ).sort((a, b) => venceEm(a).localeCompare(venceEm(b)))
+  const registrados = juntar<Item | Parcela | Fatura>(g.atual, doMes.dados ?? [], g.pagas)
+  const faltaPagar = somar(vencimentos.filter((v) => mesDe(venceEm(v)) === mes && !retrato(v, g.opcoes).entra).map((v) => v.valor))
+  const mudarMes = (novo: string) => { setDia(null); aoMudarMes(novo) }
+  const total = formatarReais(somar(g.bancos.map((b) => b.saldo)))
   const folhaDoDia = (d: string) => (
-    <FolhaDoDia dia={d} opcoes={g.opcoes} vencimentos={g.vencimentos} atual={[...g.atual, ...g.pagas]} ocupado={ocupado}
-      aoAbrir={abrir} aoPagar={pagar} aoFechar={larga ? undefined : () => setDia(null)} aoVoltar={larga && d !== agora ? () => { setDia(null); document.querySelector<HTMLElement>('.casa.azul')?.focus() } : undefined} />
+    <FolhaDoDia dia={d} opcoes={g.opcoes} vencimentos={vencimentos} atual={registrados} ocupado={ocupado}
+      aoAbrir={abrir} aoPagar={pagar} aoFechar={larga ? undefined : () => setDia(null)} aoVoltar={larga && d !== agora ? () => { flushSync(() => mudarMes(mesDe(agora))); document.querySelector<HTMLElement>('.casa.azul')?.focus() } : undefined} />
   )
   const proximos = (
     <section className="secao">
       <h2>Próximos vencimentos</h2>
-      {g.vencimentos.length === 0 && <p className="vazio">Nada para pagar ou receber nos próximos 30 dias.</p>}
+      {g.vencimentos.length === 0 && <p className="vazio">Nada para pagar ou receber até o fim de {mesNaFrase(somarMeses(mesDe(agora), 1))}.</p>}
       <div className="folhas">
         {porDia(g.vencimentos).map(([d, itens]) => (
           <Folha key={d} dia={d} hoje={agora} comMes>
@@ -128,29 +138,37 @@ export function Inicio({ mes, aoMudarMes, aoCriar }: Props) {
           <header className="capa azul">
             <h1 tabIndex={-1}><span className="sr">Início, </span>{nomeDoMes} <small>{diaDaSemana(agora)}</small></h1>
             <span className="gigante" aria-label={`Dia ${numeroDoDia(agora)}`}>{numeroDoDia(agora)}</span>
-            <p className="saldo">Saldo total <strong className="num" style={letrasDe(formatarReais(g.total))}>{formatarReais(g.total)}</strong></p>
-            <dl className="fluxo">
-              <div className="entrou"><dt>Entradas</dt><dd className="num" style={letrasDe(comSinal(true, entrou))}>{comSinal(true, entrou)}</dd></div>
-              <div><dt>Saídas</dt><dd className="num" style={letrasDe(comSinal(false, saiu))}>{comSinal(false, saiu)}</dd></div>
-            </dl>
+            <p className="saldo">{g.bancos.length > 1 ? 'Soma das contas' : 'Saldo'} <strong className="num" style={letrasDe(total)}>{total}</strong></p>
+            {g.bancos.length > 1 && (
+              <dl className="fluxo bancos" aria-label="Saldo de cada conta">
+                {g.bancos.map((b) => (
+                  <div key={b.id}><dt>{b.nome}</dt><dd className="num" style={letrasDe(formatarReais(b.saldo))}>{formatarReais(b.saldo)}</dd></div>
+                ))}
+              </dl>
+            )}
           </header>
           {avisos}
           {g.opcoes.contas.length === 0 && (
             <p className="vazio">Comece cadastrando uma conta com o saldo de hoje. <a className="botao" href="#contas">Ir para Contas</a></p>
           )}
           <section aria-label="Calendário de vencimentos">
-            <div className="faixa azul">
-              <h2>{nomeDoMes}</h2>
-              <span>{faltaPagar > 0 ? <>Falta pagar <strong>{formatarReais(faltaPagar)}</strong> neste mês</> : 'Nada a pagar neste mês'}</span>
-            </div>
-            <Calendario hoje={agora} vencimentos={g.vencimentos} pagas={g.pagas} opcoes={g.opcoes} escolhido={larga ? dia ?? agora : null} aoEscolher={setDia} />
+            <Mes mes={mes} aoMudar={mudarMes}>
+              <small>{!doMes.dados ? 'Carregando…' : faltaPagar > 0 ? <>Falta pagar <strong>{formatarReais(faltaPagar)}</strong></> : 'Nada a pagar'}</small>
+            </Mes>
+            <Calendario mes={mes} hoje={agora} vencimentos={vencimentos} pagas={g.pagas} opcoes={g.opcoes} escolhido={larga ? dia ?? agora : null} aoEscolher={setDia} />
           </section>
           <section className="secao" aria-label="Entradas e saídas do mês">
-            <Mes mes={mes} aoMudar={aoMudarMes}><small>Entradas e saídas</small></Mes>
-            {fatias.length > 0 && <Pizza sobrou={doGrafico!.sobrou} fatias={fatias} />}
+            <h2>Entradas e saídas de {mesNaFrase(mes)}</h2>
+            {fatias.length > 0 && (
+              <dl className="fluxo">
+                <div className="entrou"><dt>Entradas</dt><dd className="num" style={letrasDe(comSinal(true, resumo!.entrou))}>{comSinal(true, resumo!.entrou)}</dd></div>
+                <div><dt>Saídas</dt><dd className="num" style={letrasDe(comSinal(false, resumo!.saiu))}>{comSinal(false, resumo!.saiu)}</dd></div>
+              </dl>
+            )}
+            {fatias.length > 0 && <Pizza sobrou={resumo!.sobrou} fatias={fatias} />}
             {doMes.dados && fatias.length === 0 && (
               <div className="vazio">
-                <p>Nada recebido ou pago neste mês. Registre uma entrada ou saída para ver o gráfico.</p>
+                <p>Nenhuma entrada ou saída neste mês. Registre uma entrada ou saída para ver o gráfico.</p>
                 <button className="principal" onClick={aoCriar}>Novo lançamento</button>
               </div>
             )}

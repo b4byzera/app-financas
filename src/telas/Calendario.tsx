@@ -1,4 +1,4 @@
-import { diaDaSemana, diasDoMes, mesDe, numeroDoDia } from '../datas'
+import { diaDaSemana, diasDoMes, numeroDoDia } from '../datas'
 import { pintar } from '../cores'
 import { Icone } from '../Icone'
 import type { Opcoes } from '../lancamentos'
@@ -10,11 +10,11 @@ const inteiro = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 })
 /** O valor que cabe na casa do celular: 99,90, depois 1.650, depois 12 mil. */
 const curto = (v: number) => (v >= 1e6 ? `${inteiro.format(v / 1e6)} mi` : v >= 10_000 ? `${inteiro.format(v / 1000)} mil` : v >= 1000 || v % 1 === 0 ? inteiro.format(v) : numero.format(v))
 
-/** Sempre o mês atual. Cada vencimento em aberto aparece dentro da casa do seu dia. */
-export function Calendario({ hoje, vencimentos, pagas, opcoes, escolhido, aoEscolher }: {
-  hoje: string; vencimentos: Vencimento[]; pagas: Vencimento[]; opcoes: Opcoes; escolhido: string | null; aoEscolher: (dia: string) => void
+/** Cada vencimento em aberto aparece dentro da casa do seu dia. */
+export function Calendario({ mes, hoje, vencimentos, pagas, opcoes, escolhido, aoEscolher }: {
+  mes: string; hoje: string; vencimentos: Vencimento[]; pagas: Vencimento[]; opcoes: Opcoes; escolhido: string | null; aoEscolher: (dia: string) => void
 }) {
-  const { vazias, dias } = diasDoMes(mesDe(hoje))
+  const { vazias, dias } = diasDoMes(mes)
   return (
     <>
       <div className="semana azul" aria-hidden="true">{semana.map(([a, b]) => <span key={a}>{a}<i>{b}</i></span>)}</div>
