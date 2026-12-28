@@ -38,6 +38,8 @@ jobs:
   # Separado: o código dos pacotes nunca roda com permissão de publicar
   publicar:
     needs: montar
+    # Só publica depois que a variável PUBLICAR_SITE valer "sim" em Settings > Secrets and variables > Actions > Variables
+    if: vars.PUBLICAR_SITE == 'sim'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
