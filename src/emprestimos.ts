@@ -1,4 +1,4 @@
-import { diasDoMes, mesDe, somarMeses } from './datas'
+import { diaNoMes, mesDe, somarMeses } from './datas'
 import { supabase } from './supabase'
 
 export type Emprestimo = {
@@ -61,7 +61,6 @@ export function gerarParcelas(total: number, quantas: number, primeira: string):
   const sobra = centavos % quantas
   const dia = Number(primeira.slice(8))
   return Array.from({ length: quantas }, (_, i) => {
-    const { dias } = diasDoMes(somarMeses(mesDe(primeira), i))
-    return { valor: (base + (i < sobra ? 1 : 0)) / 100, vence_em: dias[Math.min(dia, dias.length) - 1] }
+    return { valor: (base + (i < sobra ? 1 : 0)) / 100, vence_em: diaNoMes(somarMeses(mesDe(primeira), i), dia) }
   })
 }

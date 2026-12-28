@@ -4,27 +4,14 @@ import { formatarReais, lerReais, paraCampo, somar } from '../dinheiro'
 import { buscarEmprestimo, gerarParcelas, type Emprestimo, type Parcela } from '../emprestimos'
 import { Janela } from '../Janela'
 import type { Opcoes } from '../lancamentos'
-import { explicarErro, supabase } from '../supabase'
+import { supabase } from '../supabase'
 import { useCarregar } from '../useCarregar'
+import { useGravar } from '../useGravar'
 import { CampoValor } from './FormularioLancamento'
 
 type Props = { opcoes: Opcoes; aoFechar: () => void; aoSalvar: () => void }
 /** Parcela como está no formulário: o valor é o texto digitado e id nulo é parcela nova. */
 type Rascunho = { id: string | null; valor: string; vence_em: string; pago_em: string | null }
-
-function useGravar() {
-  const [erro, setErro] = useState('')
-  const [salvando, setSalvando] = useState(false)
-  async function gravar(pedido: PromiseLike<{ error: { code?: string; message?: string } | null }>, aoConcluir: () => void) {
-    setSalvando(true)
-    const { error } = await pedido
-    setSalvando(false)
-    // P0001 são os avisos em português escritos em salvar_emprestimo
-    setErro(!error ? '' : error.code === 'P0001' && error.message ? error.message : explicarErro(error))
-    if (!error) aoConcluir()
-  }
-  return { erro, setErro, salvando, gravar }
-}
 
 export function FormularioEmprestimo({ id, opcoes, aoFechar, aoSalvar }: Props & { id: string | null }) {
   const { dados, erro, recarregar } = useCarregar(async () => (id ? await buscarEmprestimo(id) : null), id ?? 'novo')
@@ -263,7 +250,7 @@ export function PagarParcela({ parcela, opcoes, aoFechar, aoSalvar }: Props & { 
             {contas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
           </select>
         </label>
-        {contas.length === 0 && <p>Cadastre uma conta em Ajustes para registrar o pagamento.</p>}
+        {contas.length === 0 && <p>Cadastre uma conta em Mais para registrar o pagamento.</p>}
         <label>
           Data
           <input name="pago_em" type="date" defaultValue={hoje()} min={dados?.emprestimo.data} required />

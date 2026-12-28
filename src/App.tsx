@@ -8,6 +8,7 @@ import { formatarReais } from './dinheiro'
 import { Icone, type NomeIcone } from './Icone'
 import { Janela } from './Janela'
 import { buscarOpcoes } from './lancamentos'
+import { gerarRecorrencias } from './recorrencias'
 import { DEMO, supabase } from './supabase'
 import { useCarregar } from './useCarregar'
 import { Ajustes } from './telas/Ajustes'
@@ -18,13 +19,16 @@ import { Lancamentos } from './telas/Lancamentos'
 import { Entrar } from './telas/Entrar'
 import { Contas } from './telas/Contas'
 import { Categorias } from './telas/Categorias'
+import { Cartoes } from './telas/Cartoes'
+import { Orcamento } from './telas/Orcamento'
+import { TodoMes } from './telas/TodoMes'
 import { Perfil } from './telas/Perfil'
 
 const menu: [NomeIcone, string][] = [
-  ['inicio', 'Início'], ['lancamentos', 'Lançamentos'], ['emprestimos', 'Empréstimos'], ['ajustes', 'Ajustes'],
+  ['inicio', 'Início'], ['lancamentos', 'Lançamentos'], ['emprestimos', 'Empréstimos'], ['ajustes', 'Mais'],
 ]
 const principais = menu.map(([id]) => id as string)
-const telas = [...principais, 'contas', 'categorias', 'perfil']
+const telas = [...principais, 'todo-mes', 'cartoes', 'orcamento', 'contas', 'categorias', 'perfil']
 
 const telaDoEndereco = () => {
   const nome = location.hash.replace(/^#\/?/, '')
@@ -57,6 +61,23 @@ export function App() {
     }
   }, [])
 
+  // As contas que se repetem viram lançamentos quando o app abre ou volta para a frente
+  const usuario = sessao?.user.id
+  useEffect(() => {
+    if (!usuario) return
+    let feitoEm = ''
+    const gerar = () => {
+      if (document.visibilityState !== 'visible' || feitoEm === hoje()) return
+      const dia = hoje()
+      gerarRecorrencias().then((criados) => { feitoEm = dia; if (criados > 0) dadosMudaram() }, () => {
+        // Sem internet, por exemplo: tenta de novo quando a pessoa voltar ao app
+      })
+    }
+    gerar()
+    document.addEventListener('visibilitychange', gerar)
+    return () => document.removeEventListener('visibilitychange', gerar)
+  }, [usuario])
+
   if (sessao === undefined) return <p className="carregando">Carregando…</p>
   if (!sessao) return <Entrar />
 
@@ -70,6 +91,9 @@ export function App() {
         {tela === 'lancamentos' && <Lancamentos mes={mes} aoMudarMes={setMes} aoCriar={criar} />}
         {tela === 'emprestimos' && <Emprestimos />}
         {tela === 'ajustes' && <Ajustes />}
+        {tela === 'todo-mes' && <TodoMes />}
+        {tela === 'cartoes' && <Cartoes />}
+        {tela === 'orcamento' && <Orcamento mes={mes} aoMudarMes={setMes} />}
         {tela === 'contas' && <Contas />}
         {tela === 'categorias' && <Categorias />}
         {tela === 'perfil' && <Perfil email={sessao.user.email ?? ''} />}

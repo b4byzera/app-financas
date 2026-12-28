@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from 'react'
 import { avisar, dadosMudaram } from '../avisos'
+import type { Fatura } from '../cartoes'
 import { diaCurto, diaDaSemana, hoje, mesDe, nomeCurtoDoMes, numeroDoDia, somarDias } from '../datas'
 import { formatarReais, letrasDe, somar } from '../dinheiro'
 import { buscarParcelas, type Parcela } from '../emprestimos'
@@ -10,9 +11,10 @@ import { montarFatias } from '../pizza'
 import { explicarErro, supabase } from '../supabase'
 import { useCarregar } from '../useCarregar'
 import { Calendario } from './Calendario'
+import { JanelaFatura } from './JanelaFatura'
 import { FormularioEmprestimo, PagarParcela } from './FormularioEmprestimo'
 import { FormularioLancamento } from './FormularioLancamento'
-import { Card, comSinal, focarTitulo, Folha, Mes, venceEm, type Vencimento } from './partes'
+import { Card, comSinal, focarTitulo, Folha, Mes, retrato, venceEm, type Vencimento } from './partes'
 import { Pizza } from './Pizza'
 
 const telaLarga = matchMedia('(min-width: 1000px)')
@@ -31,9 +33,14 @@ async function buscarGeral() {
   if (saldos.error) throw saldos.error
   const ativas = new Set(opcoes.contas.filter((c) => !c.arquivada).map((c) => c.id))
   const total = somar(saldos.data.filter((s) => ativas.has(s.conta_id)).map((s) => Number(s.saldo)))
-  const vencimentos = [...lancamentos, ...parcelas.filter((p) => !p.pago_em && p.vence_em <= ate)].sort((a, b) => venceEm(a).localeCompare(venceEm(b)))
-  // No calendário, a parcela já paga continua no dia dela, com um sinal de feito
-  const pagas = parcelas.filter((p) => p.pago_em && mesDe(p.vence_em) === mesDe(hoje()))
+  const vencimentos: Vencimento[] = [
+    ...lancamentos,
+    ...parcelas.filter((p) => !p.pago_em && p.vence_em <= ate),
+    ...opcoes.faturas.filter((f) => f.em_aberto > 0 && f.vence_em <= ate),
+  ].sort((a, b) => venceEm(a).localeCompare(venceEm(b)))
+  // No calendário, a parcela ou fatura já paga continua no dia dela, com um sinal de feito
+  const pagas = [...parcelas.filter((p) => p.pago_em), ...opcoes.faturas.filter((f) => f.total > 0 && f.em_aberto <= 0)]
+    .filter((v) => mesDe(v.vence_em) === mesDe(hoje()))
   return { opcoes, vencimentos, pagas, atual, total }
 }
 
@@ -49,7 +56,7 @@ export function Inicio({ mes, aoMudarMes, aoCriar }: Props) {
   const larga = useTelaLarga()
   const geral = useCarregar(buscarGeral, 'geral')
   const doMes = useCarregar(() => buscarMes(mes), mes)
-  const [editando, setEditando] = useState<Item | Parcela | null>(null)
+  const [editando, setEditando] = useState<Item | Parcela | Fatura | null>(null)
   const [pagando, setPagando] = useState<Parcela | null>(null)
   // No computador há sempre um dia aberto ao lado; no celular ele abre por cima
   const [dia, setDia] = useState<string | null>(null)
@@ -59,11 +66,12 @@ export function Inicio({ mes, aoMudarMes, aoCriar }: Props) {
   const recarregar = () => { geral.recarregar(); doMes.recarregar() }
   const fechar = () => { setEditando(null); setPagando(null) }
   const salvou = () => { fechar(); recarregar() }
-  const abrir = (i: Item | Parcela) => { if (!larga) setDia(null); setEditando(i) }
+  const abrir = (i: Item | Parcela | Fatura) => { if (!larga) setDia(null); setEditando(i) }
 
   async function pagar(v: Vencimento) {
     if (!larga) setDia(null)
     if (v.especie === 'parcela') return setPagando(v)
+    if (v.especie === 'fatura') return setEditando(v)
     focarTitulo()
     setOcupado(true)
     try {
@@ -93,7 +101,7 @@ export function Inicio({ mes, aoMudarMes, aoCriar }: Props) {
   const doGrafico = doMes.dados && resumir(doMes.dados)
   const fatias = doMes.dados ? montarFatias(doGrafico!.entrou, gastosPorCategoria(doMes.dados), g.opcoes.categorias) : []
   const faltaPagar = somar(g.vencimentos
-    .filter((v) => mesDe(venceEm(v)) === mesDe(agora) && (v.especie === 'parcela' ? v.sentido === 'pedi' : v.tipo === 'despesa'))
+    .filter((v) => mesDe(venceEm(v)) === mesDe(agora) && !retrato(v, g.opcoes).entra)
     .map((v) => v.valor))
   const folhaDoDia = (d: string) => (
     <FolhaDoDia dia={d} opcoes={g.opcoes} vencimentos={g.vencimentos} atual={[...g.atual, ...g.pagas]} ocupado={ocupado}
@@ -156,18 +164,20 @@ export function Inicio({ mes, aoMudarMes, aoCriar }: Props) {
       {!larga && dia && <Janela titulo={`Dia ${diaCurto(dia)}`} capa aoFechar={() => setDia(null)}><div className="dia-aberto azul">{folhaDoDia(dia)}</div></Janela>}
       {editando && (editando.especie === 'parcela'
         ? <FormularioEmprestimo id={editando.emprestimo_id} opcoes={g.opcoes} aoFechar={fechar} aoSalvar={salvou} />
-        : <FormularioLancamento item={editando} opcoes={g.opcoes} aoFechar={fechar} aoSalvar={salvou} />)}
+        : editando.especie === 'fatura'
+          ? <JanelaFatura fatura={editando} opcoes={g.opcoes} aoFechar={fechar} aoSalvar={salvou} aoAbrir={setEditando} />
+          : <FormularioLancamento item={editando} opcoes={g.opcoes} aoFechar={fechar} aoSalvar={salvou} />)}
       {pagando && <PagarParcela parcela={pagando} opcoes={g.opcoes} aoFechar={fechar} aoSalvar={salvou} />}
     </>
   )
 }
 
 function FolhaDoDia({ dia, opcoes, vencimentos, atual, ocupado, aoAbrir, aoPagar, aoFechar, aoVoltar }: {
-  dia: string; opcoes: Opcoes; vencimentos: Vencimento[]; atual: (Item | Parcela)[]; ocupado: boolean
-  aoAbrir: (i: Item | Parcela) => void; aoPagar: (v: Vencimento) => void; aoFechar?: () => void; aoVoltar?: () => void
+  dia: string; opcoes: Opcoes; vencimentos: Vencimento[]; atual: (Item | Parcela | Fatura)[]; ocupado: boolean
+  aoAbrir: (i: Item | Parcela | Fatura) => void; aoPagar: (v: Vencimento) => void; aoFechar?: () => void; aoVoltar?: () => void
 }) {
   const vencem = vencimentos.filter((v) => venceEm(v) === dia)
-  const feitos = atual.filter((i) => (i.especie === 'parcela' ? i.vence_em === dia : i.data === dia && (i.especie === 'transferencia' || i.pago)))
+  const feitos = atual.filter((i) => venceEm(i) === dia && (i.especie !== 'lancamento' || i.pago))
   const proximo = vencimentos.find((v) => venceEm(v) > dia)
   return (
     <>
@@ -183,7 +193,7 @@ function FolhaDoDia({ dia, opcoes, vencimentos, atual, ocupado, aoAbrir, aoPagar
         : (
           <p>
             Nada vence {dia === hoje() ? 'hoje' : 'neste dia'}.
-            {proximo && ` O próximo é em ${diaCurto(venceEm(proximo))}: ${proximo.especie === 'parcela' ? proximo.pessoa : proximo.descricao}.`}
+            {proximo && ` O próximo é em ${diaCurto(venceEm(proximo))}: ${retrato(proximo, opcoes).titulo}.`}
           </p>
         )}
       {feitos.length > 0 && (

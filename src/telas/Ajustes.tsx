@@ -2,6 +2,9 @@ import { Icone, type NomeIcone } from '../Icone'
 import { Topo } from './partes'
 
 const itens: [string, NomeIcone, string, string][] = [
+  ['todo-mes', 'repetir', 'Todo mês', 'Aluguel, salário, assinaturas'],
+  ['cartoes', 'cartao', 'Cartões', 'Faturas, limite e compras parceladas'],
+  ['orcamento', 'orcamento', 'Orçamento', 'Quanto gastar em cada categoria'],
   ['contas', 'conta', 'Contas', 'Banco, poupança, dinheiro e saldos'],
   ['categorias', 'outras', 'Categorias', 'Nomes e cores dos cards'],
   ['perfil', 'pessoa', 'Perfil', 'Trocar a senha e sair'],
@@ -10,7 +13,7 @@ const itens: [string, NomeIcone, string, string][] = [
 export function Ajustes() {
   return (
     <>
-      <Topo titulo="Ajustes" />
+      <Topo titulo="Mais" />
       <ul className="lista">
         {itens.map(([id, icone, nome, resumo]) => (
           <li key={id}>
